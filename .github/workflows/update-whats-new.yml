@@ -1,0 +1,31 @@
+name: Update What's New
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "対象のバージョン (例: 1.6.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "送信せず内容だけ確認する"
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Update whatsNew on App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+        run: |
+          python3 ci/update_whats_new.py "${{ inputs.version }}" ci/whats_new.json \
+            ${{ inputs.dry_run && '--dry-run' || '' }}
