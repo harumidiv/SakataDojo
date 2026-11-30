@@ -74,6 +74,21 @@ enum PatternCatalog {
         .init(id: "首吊り線", category: .oneCandle, reading: "くびつりせん"),
         .init(id: "流れ星", category: .oneCandle, reading: "ながれぼし"),
         .init(id: "塔婆", category: .oneCandle, reading: "とうば"),
+        // v1.7 追加
+        .init(id: "鍋底", category: .sanzan, reading: "なべぞこ"),
+        .init(id: "やぐら底", category: .sanzan, reading: "やぐらぞこ"),
+        .init(id: "団子天井", category: .sanzan, reading: "だんごてんじょう"),
+        .init(id: "陽線五本", category: .sanpei, reading: "ようせんごほん"),
+        .init(id: "陰線五本", category: .sanpei, reading: "いんせんごほん"),
+        .init(id: "上値遊び", category: .sanpo, reading: "うわねあそび"),
+        .init(id: "抑え込み線", category: .sanpo, reading: "おさえこみせん"),
+        .init(id: "下値遊び", category: .sanpo, reading: "したねあそび"),
+        .init(id: "捨て子底", category: .gap, reading: "すてごぞこ"),
+        .init(id: "捨て子天井", category: .gap, reading: "すてごてんじょう"),
+        .init(id: "陰の陰はらみ", category: .twoCandle, reading: "いんのいんはらみ"),
+        .init(id: "陽の陽はらみ", category: .twoCandle, reading: "ようのようはらみ"),
+        .init(id: "たくり線", category: .oneCandle, reading: "たくりせん"),
+        .init(id: "波高い線", category: .oneCandle, reading: "なみたかいせん"),
     ]
 
     static let ids: [String] = entries.map(\.id)
@@ -92,6 +107,19 @@ enum PatternCatalog {
             return reading
         }
         return pattern.localizedName
+    }
+
+    /// 形がよく似ていて、同じ問題の選択肢に並ぶと正解が2つに見えてしまう組み合わせ
+    private static let lookAlikeGroups: [Set<String>] = [
+        ["たくり線", "カラカサ"],
+        ["捨て子底", "下放れの星"],
+        ["捨て子天井", "上放れの星"],
+        ["上値遊び", "抑え込み線", "上げ三法"],
+        ["下値遊び", "下げ三法"],
+    ]
+
+    static func areLookAlike(_ a: String, _ b: String) -> Bool {
+        lookAlikeGroups.contains { $0.contains(a) && $0.contains(b) }
     }
 
     static func order(of id: String) -> Int {

@@ -36,7 +36,9 @@ enum DailyChallenge {
 
         return picked.map { pattern in
             let example = pattern.examples[rng.index(below: pattern.examples.count)]
-            let distractors = rng.shuffle(allNames.filter { $0 != pattern.pattern }).prefix(3)
+            let distractors = rng.shuffle(allNames.filter {
+                $0 != pattern.pattern && !PatternCatalog.areLookAlike($0, pattern.pattern)
+            }).prefix(3)
             let choices = rng.shuffle([pattern.pattern] + distractors)
             return DailyQuestion(pattern: pattern, example: example, choices: choices)
         }
