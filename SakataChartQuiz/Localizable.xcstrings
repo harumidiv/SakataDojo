@@ -4847,12 +4847,6 @@
     "タップでとじる" : {
 
     },
-    "たぬきの案内をとじる" : {
-
-    },
-    "たぬきの案内を聞く" : {
-
-    },
     "たぬきの声" : {
       "localizations" : {
         "en" : {
@@ -4880,6 +4874,12 @@
           }
         }
       }
+    },
+    "たぬきの案内をとじる" : {
+
+    },
+    "たぬきの案内を聞く" : {
+
     },
     "チャート" : {
       "localizations" : {
@@ -4966,6 +4966,7 @@
       }
     },
     "チャートを選択" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5020,6 +5021,15 @@
           }
         }
       }
+    },
+    "テーマ" : {
+
+    },
+    "テーマを選び直す" : {
+
+    },
+    "テーマ選択画面に戻る" : {
+
     },
     "デイリーチャレンジ" : {
       "localizations" : {
@@ -5132,15 +5142,6 @@
           }
         }
       }
-    },
-    "テーマ" : {
-
-    },
-    "テーマを選び直す" : {
-
-    },
-    "テーマ選択画面に戻る" : {
-
     },
     "とじる" : {
 
@@ -5523,7 +5524,11 @@
     "ローソク足 練習免状" : {
 
     },
+    "ローソク足の基本" : {
+
+    },
     "ローソク足の基礎" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5549,11 +5554,7 @@
             "value" : "K 線基礎"
           }
         }
-      },
-      "extractionState" : "stale"
-    },
-    "ローソク足の基本" : {
-
+      }
     },
     "ローソク足の形から、パターン名を4つの候補から選びます" : {
       "localizations" : {
@@ -5586,57 +5587,8 @@
     "ローソク足の形を学び、相場を読む力を磨く" : {
 
     },
-    "学習完了！" : {
-
-    },
-    "気になるテーマを選んでね。たぬきが案内するよ！" : {
-
-    },
-    "今日の米相場は……ん？\nちょうどいい、相場の読み方を教えてあげよう" : {
-
-    },
-    "今日は何を学ぶ？" : {
-
-    },
     "三山・三川・三空・三兵・三法。5つの見方で値動きの型を整理する、酒田に伝わる相場の考え方だよ。" : {
 
-    },
-    "始値・高値・安値・終値と、実体やひげをクイズで学ぼう" : {
-
-    },
-    "酒田の相場と酒田五法" : {
-
-    },
-    "初心者モード" : {
-
-    },
-    "初心者モードでたぬきが話すときの声を鳴らします。消音モード中は鳴りません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Plays the tanuki's voice when it talks in Beginner Mode. It stays silent while your device is muted."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "초보자 모드에서 너구리가 말할 때 목소리를 재생합니다. 무음 모드에서는 재생되지 않습니다."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Phát giọng của tanuki khi nó nói trong Chế độ người mới. Không phát khi thiết bị đang ở chế độ im lặng."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "在新手模式中，狸貓說話時會播放聲音。靜音模式下不會播放。"
-          }
-        }
-      }
     },
     "上に伸びた細い線が上ひげで、実体の上端から高値まで。" : {
 
@@ -6224,6 +6176,9 @@
         }
       }
     },
+    "今日の米相場は……ん？\nちょうどいい、相場の読み方を教えてあげよう" : {
+
+    },
     "今日の結果 %lld/%lld　また明日挑戦しよう" : {
       "localizations" : {
         "en" : {
@@ -6258,7 +6213,11 @@
         }
       }
     },
+    "今日は何を学ぶ？" : {
+
+    },
     "今日も挑戦して連続記録を伸ばそう" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6292,9 +6251,6 @@
     "修練の記録" : {
 
     },
-    "本間宗久と米相場、酒田五法の成り立ちをまとめて学ぼう" : {
-
-    },
     "優\n秀" : {
 
     },
@@ -6302,6 +6258,7 @@
 
     },
     "最初から学び直す" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6327,8 +6284,7 @@
             "value" : "從頭再學"
           }
         }
-      },
-      "extractionState" : "stale"
+      }
     },
     "最大%lld連続正解" : {
       "localizations" : {
@@ -6418,7 +6374,37 @@
         }
       }
     },
+    "出題形式" : {
+      "comment" : "ホーム: 出題形式の設定行の見出し",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz Mode"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "문제 유형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dạng câu hỏi"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "題型"
+          }
+        }
+      }
+    },
     "出題形式を選択" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6471,6 +6457,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "依分類"
+          }
+        }
+      }
+    },
+    "初心者モード" : {
+
+    },
+    "初心者モードでたぬきが話すときの声を鳴らします。消音モード中は鳴りません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Plays the tanuki's voice when it talks in Beginner Mode. It stays silent while your device is muted."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "초보자 모드에서 너구리가 말할 때 목소리를 재생합니다. 무음 모드에서는 재생되지 않습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Phát giọng của tanuki khi nó nói trong Chế độ người mới. Không phát khi thiết bị đang ở chế độ im lặng."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在新手模式中，狸貓說話時會播放聲音。靜音模式下不會播放。"
           }
         }
       }
@@ -6789,6 +6806,7 @@
       }
     },
     "問題数を選択" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6902,6 +6920,7 @@
       }
     },
     "基礎レッスン完了" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6927,8 +6946,7 @@
             "value" : "已完成基礎課程"
           }
         }
-      },
-      "extractionState" : "stale"
+      }
     },
     "太い部分が実体で、始値と終値の間を表します。上ひげは実体の上端から高値まで伸びる細い線です。下ひげは実体の下端から安値まで伸びます。" : {
       "extractionState" : "stale",
@@ -7014,6 +7032,9 @@
           }
         }
       }
+    },
+    "始値・高値・安値・終値と、実体やひげをクイズで学ぼう" : {
+
     },
     "始値と終値がほとんど同じなら、実体はどんな形に見えるかな？" : {
 
@@ -7134,6 +7155,9 @@
           }
         }
       }
+    },
+    "学習完了！" : {
+
     },
     "安値" : {
       "localizations" : {
@@ -7830,6 +7854,35 @@
         }
       }
     },
+    "挑戦" : {
+      "comment" : "ホーム: デイリーチャレンジを始めるボタン（短く）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도전"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挑戰"
+          }
+        }
+      }
+    },
     "方向別" : {
       "comment" : "図鑑の並べ替え: 上昇・下落サインごと",
       "localizations" : {
@@ -7898,6 +7951,9 @@
 
     },
     "本間宗久ってどんな人？" : {
+
+    },
+    "本間宗久と米相場、酒田五法の成り立ちをまとめて学ぼう" : {
 
     },
     "本間宗久は、江戸時代に酒田で生まれた米商人・相場師だよ。本間家の商いを支えたあと、大阪や江戸でも米相場に取り組んだんだ。" : {
@@ -8178,6 +8234,9 @@
           }
         }
       }
+    },
+    "気になるテーマを選んでね。たぬきが案内するよ！" : {
+
     },
     "江戸時代の酒田" : {
 
@@ -8903,6 +8962,9 @@
 
     },
     "酒田に伝わる相場の知恵を、たぬきと一緒に見ていこう。" : {
+
+    },
+    "酒田の相場と酒田五法" : {
 
     },
     "酒田の相場ばなし" : {

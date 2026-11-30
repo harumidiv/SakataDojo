@@ -196,6 +196,7 @@ struct ContentView: View {
     @State private var dailyQueue: [DailyQuestion] = []
     @State private var dailyStartDate = Date()
     @State private var todayKey = DailyChallenge.dayKey()
+    @State private var homeSampleCandles: [Candle] = []
     @State private var settingsBeforeDaily: (source: QuizChartSource, mode: QuizMode, limit: Int?, weakness: Bool)?
     @AppStorage("dailyLastCompletedDay") private var dailyLastCompletedDay = ""
     @AppStorage("dailyStreak") private var dailyStreak = 0
@@ -434,132 +435,9 @@ struct ContentView: View {
     private var titleScreen: some View {
         NavigationStack {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: 16) {
                 dailyChallengeCard
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("チャートを選択")
-                        .font(.headline)
-
-                    Picker("チャート", selection: $quizChartSource) {
-                        ForEach(QuizChartSource.allCases) { source in
-                            Label(source.label, systemImage: source.systemImage)
-                                .tag(source)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-
-                    Label(quizChartSource.title, systemImage: quizChartSource.systemImage)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(Color.accentColor)
-
-                    Text(quizChartSource.description)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("出題形式を選択")
-                        .font(.headline)
-
-                    ForEach(QuizMode.allCases) { mode in
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                quizMode = mode
-                            }
-                        } label: {
-                            HStack(spacing: 16) {
-                                Image(systemName: mode.systemImage)
-                                    .font(.title2.bold())
-                                    .foregroundStyle(Color.accentColor)
-                                    .frame(width: 44, height: 44)
-                                    .background(
-                                        Circle()
-                                            .fill(Color.accentColor.opacity(0.12))
-                                    )
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(mode.title)
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
-
-                                    Text(mode.description)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                        .multilineTextAlignment(.leading)
-                                }
-
-                                Spacer(minLength: 8)
-
-                                Image(systemName: quizMode == mode ? "checkmark.circle.fill" : "circle")
-                                    .font(.title2)
-                                    .foregroundStyle(quizMode == mode ? Color.accentColor : Color.secondary)
-                            }
-                            .padding(16)
-                            .background(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(
-                                        quizMode == mode
-                                            ? Color.accentColor.opacity(0.08)
-                                            : Color.secondary.opacity(0.06)
-                                    )
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(
-                                        quizMode == mode
-                                            ? Color.accentColor
-                                            : Color.secondary.opacity(0.2),
-                                        lineWidth: quizMode == mode ? 2 : 1
-                                    )
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("問題数を選択")
-                        .font(.headline)
-
-                    Picker("問題数", selection: $questionLimit) {
-                        Text("10問").tag(Optional(10))
-                        Text("30問").tag(Optional(30))
-                        Text("∞").tag(Optional<Int>(nil))
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                let totalMistakes = patternMistakes.values.reduce(0, +)
-                if totalMistakes >= 50 {
-                    HStack {
-                        Label("弱点強化モード", systemImage: "flame.fill")
-                            .font(.headline)
-                            .foregroundStyle(weaknessMode ? .orange : .primary)
-                        Spacer()
-                        Toggle("", isOn: $weaknessMode)
-                            .labelsHidden()
-                            .tint(.orange)
-                    }
-                    .padding(16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(weaknessMode ? Color.orange.opacity(0.08) : Color.secondary.opacity(0.06))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(weaknessMode ? Color.orange : Color.secondary.opacity(0.2),
-                                    lineWidth: weaknessMode ? 2 : 1)
-                    )
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "flame")
-                            .foregroundStyle(.secondary)
-                        Text("あと\(50 - totalMistakes)問ミスで弱点強化モード解放")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                quizSettingsList
 
                 Group {
                     if let error = errorMessage {
@@ -570,11 +448,11 @@ struct ContentView: View {
                         ProgressView("問題を読み込み中...")
                     }
                 }
-
-                Spacer(minLength: 16)
             }
             .frame(maxWidth: 600)
             .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
             .frame(maxWidth: .infinity)
         }
         // 設定がスクロールしても「クイズを始める」は常にタブバーの上に見えるようにする
@@ -594,6 +472,10 @@ struct ContentView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
+        // 読み込み完了時・チャート種別を切り替えたとき・クイズからホームへ戻るときに例を選び直す。
+        // デイリー中の設定書き換えでは変わらないよう、ホームに表示している種別を見る
+        .onChange(of: homeChartSource.wrappedValue) { _, _ in refreshHomeSampleChart() }
+        .onChange(of: allPatterns.isEmpty, initial: true) { _, _ in refreshHomeSampleChart() }
         .navigationTitle("酒田道場")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -643,54 +525,69 @@ struct ContentView: View {
     }
 
     private var dailyChallengeCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("デイリーチャレンジ", systemImage: "calendar")
-                    .font(.headline)
-                Spacer()
-                if displayedDailyStreak > 0 {
-                    Label("\(displayedDailyStreak)日連続", systemImage: "flame.fill")
-                        .font(.subheadline.bold().monospacedDigit())
-                        .foregroundStyle(.orange)
+        HStack(spacing: 12) {
+            Image(systemName: "calendar")
+                .font(.title3.bold())
+                .foregroundStyle(.orange)
+                .frame(width: 40, height: 40)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.orange.opacity(0.15))
+                )
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("デイリーチャレンジ")
+                        .font(.headline)
+                    if displayedDailyStreak > 0 {
+                        Label("\(displayedDailyStreak)日連続", systemImage: "flame.fill")
+                            .font(.caption.bold().monospacedDigit())
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                if isDailyCompletedToday {
+                    let flags = dailyResultFlags
+                    Text(DailyChallenge.emojiSummary(flags))
+                        .font(.subheadline)
+                    Text("今日の結果 \(flags.filter { $0 }.count)/\(flags.count)　また明日挑戦しよう")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("実戦チャートのパターン名4択・全\(DailyChallenge.questionCount)問。1日1回、みんな同じ問題に挑戦します")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
+            Spacer(minLength: 4)
+
             if isDailyCompletedToday {
-                let flags = dailyResultFlags
-                Text(DailyChallenge.emojiSummary(flags))
-                    .font(.title2)
-                Text("今日の結果 \(flags.filter { $0 }.count)/\(flags.count)　また明日挑戦しよう")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
                 ShareLink(item: dailyShareText) {
-                    Label("結果を共有", systemImage: "square.and.arrow.up")
+                    Image(systemName: "square.and.arrow.up")
                         .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(minWidth: 28, minHeight: 28)
                 }
                 .buttonStyle(.bordered)
                 .tint(.orange)
+                .accessibilityLabel("結果を共有")
             } else {
-                Text("実戦チャートのパターン名4択・全\(DailyChallenge.questionCount)問。1日1回、みんな同じ問題に挑戦します")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if displayedDailyStreak > 0 {
-                    Text("今日も挑戦して連続記録を伸ばそう")
-                        .font(.caption.bold())
-                        .foregroundStyle(.orange)
-                }
                 Button {
                     startDailyChallenge()
                 } label: {
-                    Label("今日の\(DailyChallenge.questionCount)問に挑戦", systemImage: "play.fill")
+                    Text("挑戦")
                         .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(minHeight: 28)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.orange)
                 .disabled(allPatterns.isEmpty)
+                .accessibilityLabel(Text("今日の\(DailyChallenge.questionCount)問に挑戦"))
             }
         }
-        .padding(16)
+        .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 16)
                 .fill(Color.orange.opacity(0.08))
@@ -699,6 +596,180 @@ struct ContentView: View {
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color.orange.opacity(0.4), lineWidth: 1)
         )
+    }
+
+    // MARK: - ホームの出題設定
+
+    // デイリーチャレンジ中はクイズ用に設定を書き換えるが、ホームには挑戦前の設定を表示し続ける。
+    // こうしておくと、開始・終了の画面遷移中にホームの表示が切り替わらない
+    private var homeChartSource: Binding<QuizChartSource> {
+        Binding(
+            get: { settingsBeforeDaily?.source ?? quizChartSource },
+            set: { quizChartSource = $0 }
+        )
+    }
+
+    private var homeQuizMode: Binding<QuizMode> {
+        Binding(
+            get: { settingsBeforeDaily?.mode ?? quizMode },
+            set: { quizMode = $0 }
+        )
+    }
+
+    private var homeQuestionLimit: Binding<Int?> {
+        Binding(
+            get: { settingsBeforeDaily.map { $0.limit } ?? questionLimit },
+            set: { questionLimit = $0 }
+        )
+    }
+
+    private var homeWeaknessMode: Binding<Bool> {
+        Binding(
+            get: { settingsBeforeDaily?.weakness ?? weaknessMode },
+            set: { weaknessMode = $0 }
+        )
+    }
+
+    // MARK: - ホームの例チャート
+
+    /// 選択中のチャート種別から、ランダムに1つ例を表示する
+    @ViewBuilder
+    private var homeSampleChartView: some View {
+        if !homeSampleCandles.isEmpty {
+            CandlestickChartView(
+                candles: homeSampleCandles,
+                dividerIndex: nil,
+                showsVolume: false,
+                showsMovingAverages: homeChartSource.wrappedValue == .examples
+            )
+            .frame(height: 100)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 10)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func refreshHomeSampleChart() {
+        switch homeChartSource.wrappedValue {
+        case .ideals:
+            let candidates = allPatterns.compactMap { idealPatternCandles[$0.pattern] }
+                .filter { !$0.isEmpty }
+            homeSampleCandles = candidates.randomElement() ?? []
+        case .examples:
+            let examples = allPatterns.flatMap(\.examples).filter { !$0.quizCandles.isEmpty }
+            homeSampleCandles = examples.randomElement()?.quizCandles ?? []
+        }
+    }
+
+    private var quizSettingsList: some View {
+        let totalMistakes = patternMistakes.values.reduce(0, +)
+        return VStack(spacing: 0) {
+            quizSettingsRow("チャート", systemImage: "chart.xyaxis.line") {
+                Picker("チャート", selection: homeChartSource) {
+                    ForEach(QuizChartSource.allCases) { source in
+                        Text(source.label).tag(source)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            homeSampleChartView
+
+            Divider().padding(.leading, 54)
+
+            quizSettingsRow("出題形式", systemImage: "questionmark.bubble") {
+                Picker("出題形式", selection: homeQuizMode) {
+                    ForEach(QuizMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Divider().padding(.leading, 54)
+
+            quizSettingsRow("問題数", systemImage: "number") {
+                Picker("問題数", selection: homeQuestionLimit) {
+                    Text("10問").tag(Optional(10))
+                    Text("30問").tag(Optional(30))
+                    Text("∞").tag(Optional<Int>(nil))
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Divider().padding(.leading, 54)
+
+            if totalMistakes >= 50 {
+                HStack(spacing: 12) {
+                    quizSettingsIcon("flame.fill", tint: .orange)
+                    Toggle(isOn: homeWeaknessMode) {
+                        Text("弱点強化モード")
+                            .foregroundStyle(homeWeaknessMode.wrappedValue ? .orange : .primary)
+                    }
+                    .tint(.orange)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            } else {
+                HStack(spacing: 12) {
+                    quizSettingsIcon("flame", tint: .secondary)
+                    Text("あと\(50 - totalMistakes)問ミスで弱点強化モード解放")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.secondary.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
+        )
+    }
+
+    /// 横に収まればラベルとセグメントを1行に、収まらなければ（長い言語や大きい文字サイズ）2段にする
+    private func quizSettingsRow<Control: View>(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        @ViewBuilder control: () -> Control
+    ) -> some View {
+        let control = control()
+        let label = HStack(spacing: 12) {
+            quizSettingsIcon(systemImage, tint: Color.accentColor)
+            Text(title)
+                .lineLimit(1)
+        }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                label
+                Spacer(minLength: 8)
+                control
+                    .fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                label
+                control
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private func quizSettingsIcon(_ systemImage: String, tint: Color) -> some View {
+        Image(systemName: systemImage)
+            .font(.subheadline.bold())
+            .foregroundStyle(tint)
+            .frame(width: 28, height: 28)
+            .background(
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(tint.opacity(0.12))
+            )
+            .accessibilityHidden(true)
     }
 
     private var studyScreen: some View {
@@ -1525,6 +1596,8 @@ struct ContentView: View {
         isDailyChallenge = false
         dailyQueue = []
         todayKey = DailyChallenge.dayKey()
+        // ホームが見えていないうちに次の例を選んでおき、戻る遷移中に絵が切り替わらないようにする
+        refreshHomeSampleChart()
         withAnimation(.easeInOut(duration: 0.25)) {
             appScreen = .title
             showAnswer = false
