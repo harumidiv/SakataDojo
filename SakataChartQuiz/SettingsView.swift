@@ -14,6 +14,7 @@ struct SettingsView: View {
     let onPresentPrivacyOptions: () async -> Void
 
     @AppStorage(MascotVoicePlayer.enabledKey) private var mascotVoiceEnabled = true
+    @AppStorage(SoundEffectPlayer.enabledKey) private var answerSoundEnabled = true
     @State private var showsAdRemoval = false
     @State private var showsResetConfirmation = false
     @State private var showsGameCenterSignInHelp = false
@@ -56,13 +57,16 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(isOn: $answerSoundEnabled) {
+                        Label("正解・不正解の音", systemImage: "checkmark.circle.fill")
+                    }
                     Toggle(isOn: $mascotVoiceEnabled) {
                         Label("たぬきの声", systemImage: "speaker.wave.2.fill")
                     }
                 } header: {
                     Text("サウンド")
                 } footer: {
-                    Text("初心者モードでたぬきが話すときの声を鳴らします。消音モード中は鳴りません。")
+                    Text("解答したときの正解・不正解の効果音と、初心者モードでたぬきが話すときの声を鳴らします。消音モード中は鳴りません。")
                 }
 
                 Section {

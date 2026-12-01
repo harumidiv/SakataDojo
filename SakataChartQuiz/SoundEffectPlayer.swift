@@ -11,16 +11,25 @@ final class SoundEffectPlayer {
 
     private let playback = Playback()
 
+    /// 設定画面のオン/オフを保存する UserDefaults のキー
+    static let enabledKey = "answerSoundEnabled"
+
     private init() {}
+
+    var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
+    }
 
     /// 初回再生時の読み込み遅延を避けるため、事前に呼んでおく
     func prepare() {
+        guard isEnabled else { return }
         Task {
             await playback.prepare()
         }
     }
 
     func play(_ effect: Effect) {
+        guard isEnabled else { return }
         Task {
             await playback.play(effect)
         }

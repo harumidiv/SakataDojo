@@ -7616,30 +7616,58 @@
     "初心者モード" : {
 
     },
-    "初心者モードでたぬきが話すときの声を鳴らします。消音モード中は鳴りません。" : {
+    "正解・不正解の音" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Plays the tanuki's voice when it talks in Beginner Mode. It stays silent while your device is muted."
+            "value" : "Correct/Incorrect Sounds"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "초보자 모드에서 너구리가 말할 때 목소리를 재생합니다. 무음 모드에서는 재생되지 않습니다."
+            "value" : "정답·오답 효과음"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Phát giọng của tanuki khi nó nói trong Chế độ người mới. Không phát khi thiết bị đang ở chế độ im lặng."
+            "value" : "Âm thanh đúng/sai"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "在新手模式中，狸貓說話時會播放聲音。靜音模式下不會播放。"
+            "value" : "答對／答錯音效"
+          }
+        }
+      }
+    },
+    "解答したときの正解・不正解の効果音と、初心者モードでたぬきが話すときの声を鳴らします。消音モード中は鳴りません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Plays sound effects when your answer is correct or incorrect, and the tanuki's voice when it talks in Beginner Mode. They stay silent while your device is muted."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "정답·오답일 때의 효과음과, 초보자 모드에서 너구리가 말할 때의 목소리를 재생합니다. 무음 모드에서는 재생되지 않습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Phát hiệu ứng âm thanh khi trả lời đúng hoặc sai, và giọng của tanuki khi nó nói trong Chế độ người mới. Không phát khi thiết bị đang ở chế độ im lặng."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "作答時播放答對／答錯的音效，並在新手模式中狸貓說話時播放聲音。靜音模式下不會播放。"
           }
         }
       }
