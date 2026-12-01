@@ -2572,6 +2572,582 @@
         }
       }
     },
+    "pattern.description.陰の陰はらみ" : {
+      "comment" : "ローソク足パターン「陰の陰はらみ」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A small bearish candle sits inside the body of a large bearish candle during a decline. A bottoming signal showing that selling pressure is weakening."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降中の大陰線の実体内に、小さな陰線が収まる形。売り勢力の弱まりを示す底打ちサイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 대음봉의 몸통 안에 작은 음봉이 들어가는 형태. 매도세 약화를 나타내는 바닥 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trong xu hướng giảm, một nến giảm nhỏ nằm gọn trong thân nến giảm lớn. Tín hiệu tạo đáy cho thấy lực bán đang yếu đi."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中，小陰線收在大陰線的實體之內。顯示賣壓減弱的築底訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.陽の陽はらみ" : {
+      "comment" : "ローソク足パターン「陽の陽はらみ」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A small bullish candle sits inside the body of a large bullish candle during a rise. A top signal showing that buying pressure is weakening."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇中の大陽線の実体内に、小さな陽線が収まる形。買い勢力の弱まりを示す天井サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 중 대양봉의 몸통 안에 작은 양봉이 들어가는 형태. 매수세 약화를 나타내는 천장 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trong xu hướng tăng, một nến tăng nhỏ nằm gọn trong thân nến tăng lớn. Tín hiệu đỉnh cho thấy lực mua đang yếu đi."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上漲中，小陽線收在大陽線的實體之內。顯示買盤減弱的頭部訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.たくり線" : {
+      "comment" : "ローソク足パターン「たくり線」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "During a decline, a candle opens below the previous low, sells off further, then rebounds sharply to leave a long lower shadow. A reversal signal showing buyers stepping in near the bottom."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降中に前日の安値より安く始まり、売られた後に大きく戻して長い下ヒゲを残す足。底値圏で買いが入ったことを示す反転サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 전일 저가보다 낮게 시작해 더 밀린 뒤 크게 반등하여 긴 아래꼬리를 남기는 봉. 바닥권에서 매수세가 유입되었음을 나타내는 반전 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trong xu hướng giảm, nến mở cửa dưới mức thấp của phiên trước, bị bán thêm rồi hồi mạnh, để lại bóng dưới dài. Tín hiệu đảo chiều cho thấy lực mua xuất hiện ở vùng đáy."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中開盤低於前一日低點，再被賣低後大幅回升，留下長下影線的K線。顯示底部區有買盤進場的反轉訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.波高い線" : {
+      "comment" : "ローソク足パターン「波高い線」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A candle with a small body and long upper and lower shadows that appears after an uptrend. A warning sign of a top, as buyers and sellers clash fiercely at high prices."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇トレンド後に出る、上下に長いヒゲを持つ実体の小さな足。高値圏で売りと買いが激しくぶつかる天井警戒サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 추세 후 나타나는, 위아래로 긴 꼬리를 가진 몸통이 작은 봉. 고가권에서 매도와 매수가 격렬하게 부딪히는 천장 경계 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nến có thân nhỏ, bóng trên và bóng dưới đều dài, xuất hiện sau xu hướng tăng. Tín hiệu cảnh báo đỉnh khi bên mua và bên bán giằng co dữ dội ở vùng giá cao."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上升趨勢後出現、上下影線都很長而實體很小的K線。高檔區買賣雙方激烈交鋒的頭部警戒訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.捨て子底" : {
+      "comment" : "ローソク足パターン「捨て子底」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a bearish candle in a downtrend, a doji gaps down, and the next day a bullish candle gaps up. A strong bottom signal in which the doji is left isolated."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降中の陰線の後、窓を開けて十字線が出て、翌日さらに窓を開けて陽線で上がる形。十字線が取り残される強い底入れサイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 음봉 다음에 갭하락한 십자형이 나오고, 다음 날 다시 갭상승한 양봉으로 오르는 형태. 십자형이 홀로 남겨지는 강한 바닥 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau nến giảm trong xu hướng giảm, một nến doji xuất hiện với khoảng trống giảm, rồi hôm sau nến tăng bật lên với khoảng trống tăng. Tín hiệu đáy mạnh khi nến doji bị bỏ lại đơn độc."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中的陰線之後，跳空出現十字線，隔天再跳空以陽線上漲。十字線被孤立留下的強烈築底訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.捨て子天井" : {
+      "comment" : "ローソク足パターン「捨て子天井」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a bullish candle in an uptrend, a doji gaps up, and the next day a bearish candle gaps down. A strong top signal in which the doji is left isolated."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇中の陽線の後、窓を開けて十字線が出て、翌日さらに窓を開けて陰線で下がる形。十字線が取り残される強い天井サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 중 양봉 다음에 갭상승한 십자형이 나오고, 다음 날 다시 갭하락한 음봉으로 내리는 형태. 십자형이 홀로 남겨지는 강한 천장 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau nến tăng trong xu hướng tăng, một nến doji xuất hiện với khoảng trống tăng, rồi hôm sau nến giảm xuất hiện với khoảng trống giảm. Tín hiệu đỉnh mạnh khi nến doji bị bỏ lại đơn độc."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上漲中的陽線之後，跳空出現十字線，隔天再跳空以陰線下跌。十字線被孤立留下的強烈頭部訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.上値遊び" : {
+      "comment" : "ローソク足パターン「上値遊び」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bullish candle, about four small candles trade sideways in its upper half, then a bullish candle breaks out above. A continuation signal that the rise resumes after absorbing selling at high levels."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "大陽線の後、その上半分で小さな足が4本ほどもみ合い、陽線で上抜ける形。高値圏の売りをこなした後の上昇継続サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "대양봉 이후 그 상단 절반에서 작은 봉 4개 정도가 횡보하다가 양봉으로 위로 돌파하는 형태. 고가권 매물을 소화한 뒤의 상승 지속 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến tăng lớn, khoảng bốn nến nhỏ đi ngang ở nửa trên của nó, rồi một nến tăng bứt phá lên trên. Tín hiệu tiếp diễn tăng sau khi hấp thụ lực bán ở vùng giá cao."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "大陽線之後，約4根小K線在其上半部盤整，再以陽線向上突破。消化高檔賣壓後的上漲持續訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.下値遊び" : {
+      "comment" : "ローソク足パターン「下値遊び」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bearish candle, about four small candles trade sideways in its lower half, then a bearish candle breaks down below. A continuation signal that the decline resumes after absorbing buying at low levels."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "大陰線の後、その下半分で小さな足が4本ほどもみ合い、陰線で下抜ける形。安値圏の買いをこなした後の下落継続サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "대음봉 이후 그 하단 절반에서 작은 봉 4개 정도가 횡보하다가 음봉으로 아래로 이탈하는 형태. 저가권 매수세를 소화한 뒤의 하락 지속 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến giảm lớn, khoảng bốn nến nhỏ đi ngang ở nửa dưới của nó, rồi một nến giảm phá xuống dưới. Tín hiệu tiếp diễn giảm sau khi hấp thụ lực mua ở vùng giá thấp."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "大陰線之後，約4根小K線在其下半部盤整，再以陰線向下跌破。消化低檔買盤後的下跌持續訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.抑え込み線" : {
+      "comment" : "ローソク足パターン「抑え込み線」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bullish candle, several small bearish candles stay above its close, then a bullish candle breaks out above. A continuation signal showing shallow pullbacks and strong buyers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "大陽線の後、その終値より上で小さな陰線が数本続き、陽線で上抜ける形。押しが浅く買い方の強さを示す上昇継続サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "대양봉 이후 그 종가보다 위에서 작은 음봉이 몇 개 이어지다가 양봉으로 위로 돌파하는 형태. 조정이 얕고 매수세가 강함을 나타내는 상승 지속 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến tăng lớn, vài nến giảm nhỏ nằm trên giá đóng cửa của nó, rồi một nến tăng bứt phá lên trên. Tín hiệu tiếp diễn tăng cho thấy nhịp điều chỉnh nông và bên mua mạnh."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "大陽線之後，數根小陰線維持在其收盤價之上，再以陽線向上突破。回檔淺、顯示買方強勢的上漲持續訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.陽線五本" : {
+      "comment" : "ローソク足パターン「陽線五本」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Five small bullish candles in a row at low levels after a downtrend. A bottoming signal showing that buying is gradually coming in."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降トレンド後の安値圏で、小さな陽線が5本続く形。買いが少しずつ入り始めた底打ちサイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 추세 후 저가권에서 작은 양봉이 5개 이어지는 형태. 매수세가 조금씩 유입되기 시작한 바닥 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Năm nến tăng nhỏ liên tiếp ở vùng giá thấp sau xu hướng giảm. Tín hiệu tạo đáy cho thấy lực mua đang dần xuất hiện."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下降趨勢後的低檔區，連續出現5根小陽線。顯示買盤逐漸進場的築底訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.陰線五本" : {
+      "comment" : "ローソク足パターン「陰線五本」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Five small bearish candles in a row at high levels after an uptrend. A top signal showing that selling is gradually increasing."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇トレンド後の高値圏で、小さな陰線が5本続く形。売りが少しずつ増えてきた天井サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 추세 후 고가권에서 작은 음봉이 5개 이어지는 형태. 매도세가 조금씩 늘어난 천장 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Năm nến giảm nhỏ liên tiếp ở vùng giá cao sau xu hướng tăng. Tín hiệu đỉnh cho thấy lực bán đang dần tăng lên."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上升趨勢後的高檔區，連續出現5根小陰線。顯示賣壓逐漸增加的頭部訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.鍋底" : {
+      "comment" : "ローソク足パターン「鍋底」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a decline, small candles move sideways at low levels for a long time, then a bullish candle breaks above the range. A bottom that forms slowly, like the bottom of a pan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下落の後、安値圏で小さな足が長くもみ合い、その上限を陽線で上抜ける形。鍋の底のように時間をかけた底入れサイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 후 저가권에서 작은 봉이 오랫동안 횡보하다가 그 상단을 양봉으로 돌파하는 형태. 냄비 바닥처럼 시간을 들여 형성되는 바닥 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một đợt giảm, các nến nhỏ đi ngang ở vùng thấp trong thời gian dài, rồi một nến tăng phá vỡ cạnh trên vùng đi ngang. Tín hiệu tạo đáy hình thành từ từ như đáy chảo."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌之後，小K線在低檔長時間盤整，再以陽線突破區間上緣。如鍋底般花時間打底的築底訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.やぐら底" : {
+      "comment" : "ローソク足パターン「やぐら底」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bearish candle in a decline, several small candles follow at low levels, then a large bullish candle reverses upward. A bottom signal in which the two large candles stand like towers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降中の大陰線の後、安値圏で小さな足が数本続き、大陽線で切り返す形。大きな2本の足がやぐらのように立つ底入れサイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 대음봉 이후 저가권에서 작은 봉이 몇 개 이어지고, 대양봉으로 반등하는 형태. 큰 두 봉이 망루처럼 서는 바닥 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến giảm lớn trong xu hướng giảm, vài nến nhỏ xuất hiện ở vùng thấp, rồi một nến tăng lớn đảo chiều đi lên. Tín hiệu đáy với hai nến lớn đứng như hai tòa tháp."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中的大陰線之後，低檔出現數根小K線，再以大陽線反轉向上。兩根長K線如塔樓般矗立的築底訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.団子天井" : {
+      "comment" : "ローソク足パターン「団子天井」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a rise, small candles cluster at high levels like dumplings, then the price gaps down. A top signal showing that the upward momentum has run out."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇の後、高値圏で小さな足が団子のように固まり、窓を開けて下落する形。上昇の勢いが尽きた天井サイン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 후 고가권에서 작은 봉이 경단처럼 뭉친 뒤 갭하락하는 형태. 상승 동력이 소진된 천장 신호."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một đợt tăng, các nến nhỏ tụ lại ở vùng cao như những viên bánh, rồi giá giảm với khoảng trống. Tín hiệu đỉnh cho thấy đà tăng đã cạn."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上漲之後，小K線在高檔如糰子般聚集，隨後跳空下跌。顯示上漲動能耗盡的頭部訊號。"
+          }
+        }
+      }
+    },
+    "pattern.description.上昇中の三ツ星" : {
+      "comment" : "ローソク足パターン「上昇中の三ツ星」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bullish candle in an uptrend, three small, doji-like candles (stars) form in its upper half. A continuation signal: the rise pauses, but no selling emerges. With two stars, it is called Two Stars."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇中の大陽線の後、その上半分で十字線のような小さな足（星）が3本続く形。一服しながらも売りが出ない上昇継続サイン。星が2本なら二ツ星と呼ぶ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 중 대양봉 이후 그 상단 절반에서 십자형 같은 작은 봉(별) 3개가 이어지는 형태. 쉬어가면서도 매도가 나오지 않는 상승 지속 신호. 별이 2개면 두 별형이라 부른다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến tăng lớn trong xu hướng tăng, ba nến nhỏ giống doji (sao) xuất hiện ở nửa trên của nó. Tín hiệu tiếp diễn tăng: giá tạm nghỉ nhưng không xuất hiện lực bán. Nếu chỉ có hai sao thì gọi là Hai Sao."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上漲中的大陽線之後，在其上半部連續出現3根類似十字線的小K線（星）。漲勢暫歇卻未見賣壓的上漲持續訊號。星只有2根時稱為二星。"
+          }
+        }
+      }
+    },
+    "pattern.description.下落中の三ツ星" : {
+      "comment" : "ローソク足パターン「下落中の三ツ星」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bearish candle in a downtrend, three small, doji-like candles (stars) form in its lower half. A continuation signal: the decline pauses, but no buying emerges. With two stars, it is called Two Stars."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降中の大陰線の後、その下半分で十字線のような小さな足（星）が3本続く形。一服しながらも買いが入らない下落継続サイン。星が2本なら二ツ星と呼ぶ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 대음봉 이후 그 하단 절반에서 십자형 같은 작은 봉(별) 3개가 이어지는 형태. 쉬어가면서도 매수가 들어오지 않는 하락 지속 신호. 별이 2개면 두 별형이라 부른다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến giảm lớn trong xu hướng giảm, ba nến nhỏ giống doji (sao) xuất hiện ở nửa dưới của nó. Tín hiệu tiếp diễn giảm: giá tạm nghỉ nhưng không có lực mua. Nếu chỉ có hai sao thì gọi là Hai Sao."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中的大陰線之後，在其下半部連續出現3根類似十字線的小K線（星）。跌勢暫歇卻未見買盤的下跌持續訊號。星只有2根時稱為二星。"
+          }
+        }
+      }
+    },
     "pattern.name.あて首線" : {
       "comment" : "酒田五法のローソク足パターン名",
       "localizations" : {
@@ -4055,6 +4631,582 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "吊人線"
+          }
+        }
+      }
+    },
+    "pattern.name.陰の陰はらみ" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Homing Pigeon"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "陰の陰はらみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "호밍 피전형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bồ Câu Về Tổ"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "家鴿形態"
+          }
+        }
+      }
+    },
+    "pattern.name.陽の陽はらみ" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Descending Hawk"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "陽の陽はらみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하강 매형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Diều Hâu Lao Xuống"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下降鷹形態"
+          }
+        }
+      }
+    },
+    "pattern.name.たくり線" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Takuri Line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "たくり線"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "타쿠리선"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đường Takuri"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "探水竿"
+          }
+        }
+      }
+    },
+    "pattern.name.波高い線" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "High Wave"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "波高い線"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하이 웨이브형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sóng Cao"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "高浪線"
+          }
+        }
+      }
+    },
+    "pattern.name.捨て子底" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abandoned Baby Bottom"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "捨て子底"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "버려진 아기형 바닥"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Em Bé Bị Bỏ Rơi (Đáy)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "棄嬰底"
+          }
+        }
+      }
+    },
+    "pattern.name.捨て子天井" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abandoned Baby Top"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "捨て子天井"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "버려진 아기형 천장"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Em Bé Bị Bỏ Rơi (Đỉnh)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "棄嬰頂"
+          }
+        }
+      }
+    },
+    "pattern.name.上値遊び" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "High-Level Consolidation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上値遊び"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상단 횡보형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tích Lũy Vùng Cao"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "高檔盤整"
+          }
+        }
+      }
+    },
+    "pattern.name.下値遊び" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Low-Level Consolidation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下値遊び"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하단 횡보형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tích Lũy Vùng Thấp"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "低檔盤整"
+          }
+        }
+      }
+    },
+    "pattern.name.抑え込み線" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mat Hold"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "抑え込み線"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "매트 홀드형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Giữ Thảm"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "鋪墊形態"
+          }
+        }
+      }
+    },
+    "pattern.name.陽線五本" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Five Bullish Candles"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "陽線五本"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "양봉 5개형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Năm Nến Tăng"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "五連陽"
+          }
+        }
+      }
+    },
+    "pattern.name.陰線五本" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Five Bearish Candles"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "陰線五本"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "음봉 5개형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Năm Nến Giảm"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "五連陰"
+          }
+        }
+      }
+    },
+    "pattern.name.鍋底" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Frying Pan Bottom"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "鍋底"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "냄비 바닥형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đáy Chảo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "平底鍋底"
+          }
+        }
+      }
+    },
+    "pattern.name.やぐら底" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tower Bottom"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "やぐら底"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "타워 바닥형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đáy Tháp"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "塔形底"
+          }
+        }
+      }
+    },
+    "pattern.name.団子天井" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dumpling Top"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "団子天井"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "경단형 천장"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đỉnh Bánh Bao"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "團子頂"
+          }
+        }
+      }
+    },
+    "pattern.name.上昇中の三ツ星" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Three Stars in an Uptrend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇中の三ツ星"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 중 세 별형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ba Sao Trong Xu Hướng Tăng"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上升中三星"
+          }
+        }
+      }
+    },
+    "pattern.name.下落中の三ツ星" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Three Stars in a Downtrend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下落中の三ツ星"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 세 별형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ba Sao Trong Xu Hướng Giảm"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中三星"
           }
         }
       }

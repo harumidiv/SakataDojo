@@ -1233,7 +1233,7 @@ struct ContentView: View {
     private func makePatternChoices(correctPattern: String) -> [String] {
         let distractors = allPatterns
             .map(\.pattern)
-            .filter { $0 != correctPattern }
+            .filter { $0 != correctPattern && !PatternCatalog.areLookAlike($0, correctPattern) }
             .shuffled()
             .prefix(3)
         return ([correctPattern] + Array(distractors)).shuffled()

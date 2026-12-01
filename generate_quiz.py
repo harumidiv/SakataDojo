@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-酒田五法クイズ用JSONデータ生成スクリプト（全42パターン対応版）
+酒田五法クイズ用JSONデータ生成スクリプト（全58パターン対応版）
 JPX上場銘柄（プライム・スタンダード）を全件スキャンして各パターン最大500件収集する。
 """
 
@@ -588,6 +588,242 @@ def detect_thrusting(df):
     return result
 
 
+# ── v1.7 追加パターン ──
+
+def _detect_same_color_harami(df, bullish_signal):
+    """陰の陰はらみ（bullish_signal=True）/ 陽の陽はらみ: 大きな足の実体内に同じ色の小さな足が収まる"""
+    o, c = df["Open"].values, df["Close"].values
+    result = []
+    for i in range(11, len(df)):
+        b1, b2 = _body(o[i-1], c[i-1]), _body(o[i], c[i])
+        if c[i-1] == 0 or b1 / c[i-1] < 0.02 or b2 == 0 or b2 >= b1 * 0.5: continue
+        if bullish_signal:
+            if not is_downtrend(c, i-1): continue
+            if not (c[i-1] < o[i-1] and c[i] < o[i]): continue
+            if o[i] < o[i-1] and c[i] > c[i-1]:
+                result.append(i)
+        else:
+            if not is_uptrend(c, i-1): continue
+            if not (c[i-1] > o[i-1] and c[i] > o[i]): continue
+            if o[i] > o[i-1] and c[i] < c[i-1]:
+                result.append(i)
+    return result
+
+def detect_bearish_in_bearish_harami(df):
+    return _detect_same_color_harami(df, bullish_signal=True)
+
+def detect_bullish_in_bullish_harami(df):
+    return _detect_same_color_harami(df, bullish_signal=False)
+
+def detect_takuri(df):
+    """たくり線: 下降中に前日安値より安く寄り、長い下ヒゲを残す足（寄り付きの下放れでカラカサと区別）"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(11, len(df)):
+        if not is_downtrend(c, i-1) or o[i] >= l[i-1]: continue
+        tr = _range(h[i], l[i])
+        if tr == 0 or tr / c[i-1] < 0.02: continue
+        b, us, ls = _body(o[i], c[i]), _upper(o[i], h[i], c[i]), _lower(o[i], l[i], c[i])
+        if ls >= b * 2.0 and ls >= tr * 0.6 and us <= tr * 0.2:
+            result.append(i)
+    return result
+
+def detect_high_wave(df):
+    """波高い線: 上昇トレンド後の、上下に長いヒゲを持つ小さな実体の足 → 売り"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(10, len(df)):
+        if not is_uptrend(c, i): continue
+        tr = _range(h[i], l[i])
+        if tr == 0 or tr / c[i-1] < 0.04: continue
+        if (_body(o[i], c[i]) <= tr * 0.2 and _upper(o[i], h[i], c[i]) >= tr * 0.3
+                and _lower(o[i], l[i], c[i]) >= tr * 0.3):
+            result.append(i)
+    return result
+
+def _is_doji(o, h, l, c):
+    # 値幅ゼロ（売買がなく四本値が同じ）の足は十字線として扱わない
+    tr = _range(h, l)
+    return tr > 0 and _body(o, c) <= tr * 0.15
+
+def _has_flat(h, l, idxs):
+    """売買がなく値幅ゼロの足が含まれるか（もみ合い系パターンで小さな足と誤認しないため）"""
+    return any(h[m] == l[m] for m in idxs)
+
+def detect_abandoned_baby_bottom(df):
+    """捨て子底: 下降中の陰線 → 窓を開けて十字線 → 窓を開けて陽線（十字線が孤立する）"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    return [i for i in range(12, len(df))
+            if is_downtrend(c, i-2) and c[i-2] < o[i-2]
+            and _is_doji(o[i-1], h[i-1], l[i-1], c[i-1])
+            and h[i-1] < l[i-2] and l[i] > h[i-1] and c[i] > o[i]]
+
+def detect_abandoned_baby_top(df):
+    """捨て子天井: 上昇中の陽線 → 窓を開けて十字線 → 窓を開けて陰線（十字線が孤立する）"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    return [i for i in range(12, len(df))
+            if is_uptrend(c, i-2) and c[i-2] > o[i-2]
+            and _is_doji(o[i-1], h[i-1], l[i-1], c[i-1])
+            and l[i-1] > h[i-2] and h[i] < l[i-1] and c[i] < o[i]]
+
+def _detect_play_after_big(df, rising, counts, mode):
+    """大きな足の後に小さな足がもみ合い、同じ向きに抜ける形の共通処理。
+    mode="play"  : 上値遊び / 下値遊び（大きな足の実体の上半分 / 下半分でもみ合う）
+    mode="press" : 抑え込み線（大陽線の終値より上で小陰線が並ぶ）
+    上げ三法・下げ三法（もみ合い3本・値幅内）と重ならないよう、本数か値幅で区別する"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(5, len(df)):
+        for n in counts:
+            k = i - n - 1
+            if k < 0: continue
+            b1, tr1 = _body(o[k], c[k]), _range(h[k], l[k])
+            if tr1 == 0 or c[k] == 0 or b1 / c[k] < 0.03 or b1 / tr1 < 0.5: continue
+            if rising != (c[k] > o[k]): continue
+            mid = range(k+1, i)
+            if _has_flat(h, l, range(k, i+1)): continue
+            if any(_body(o[m], c[m]) > b1 * 0.4 for m in mid): continue
+            mid_h = max(h[m] for m in mid)
+            mid_l = min(l[m] for m in mid)
+            half = (o[k] + c[k]) / 2
+            if mode == "play":
+                if rising:
+                    if mid_l < half or mid_l >= c[k] * 0.99 or mid_h > h[k] + b1 * 0.3: continue
+                else:
+                    if mid_h > half or mid_h <= c[k] * 1.01 or mid_l < l[k] - b1 * 0.3: continue
+            else:  # press（抑え込み線）
+                if o[k+1] <= c[k] or mid_l < c[k] * 0.99 or mid_h <= h[k]: continue
+                if sum(1 for m in mid if c[m] < o[m]) < 2: continue
+            if _body(o[i], c[i]) < b1 * 0.4: continue
+            if rising and c[i] > o[i] and c[i] > mid_h:
+                result.append(i)
+                break
+            if not rising and c[i] < o[i] and c[i] < mid_l:
+                result.append(i)
+                break
+    return result
+
+def detect_upper_play(df):
+    return _detect_play_after_big(df, rising=True, counts=(4, 5, 6), mode="play")
+
+def detect_lower_play(df):
+    return _detect_play_after_big(df, rising=False, counts=(4, 5, 6), mode="play")
+
+def detect_pressing_line(df):
+    return _detect_play_after_big(df, rising=True, counts=(3, 4, 5), mode="press")
+
+def _detect_five_candles(df, bullish):
+    """陽線五本（安値圏で小陽線5本）/ 陰線五本（高値圏で小陰線5本）"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(15, len(df)):
+        run = range(i-4, i+1)
+        if _has_flat(h, l, run): continue
+        if bullish:
+            if not is_downtrend(c, i-5): continue
+            if not all(c[m] > o[m] for m in run): continue
+        else:
+            if not is_uptrend(c, i-5): continue
+            if not all(c[m] < o[m] for m in run): continue
+        if all(_body(o[m], c[m]) <= c[m] * 0.025 for m in run):
+            result.append(i)
+    return result
+
+def detect_five_bullish(df):
+    return _detect_five_candles(df, bullish=True)
+
+def detect_five_bearish(df):
+    return _detect_five_candles(df, bullish=False)
+
+def _detect_three_stars(df, rising):
+    """上昇中の三ツ星 / 下落中の三ツ星: トレンド中の大きな足の後、その実体の上半分（下半分）に星が3本続く"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(14, len(df)):
+        k = i - 3
+        b1, tr1 = _body(o[k], c[k]), _range(h[k], l[k])
+        if tr1 == 0 or c[k] == 0 or b1 / c[k] < 0.03 or b1 / tr1 < 0.5: continue
+        if rising != (c[k] > o[k]): continue
+        if rising and not is_uptrend(c, k): continue
+        if not rising and not is_downtrend(c, k): continue
+        stars = range(k+1, i+1)
+        if _has_flat(h, l, range(k, i+1)): continue
+        if any(_body(o[m], c[m]) > b1 * 0.2 or _range(h[m], l[m]) > b1 * 0.4 for m in stars): continue
+        half = (o[k] + c[k]) / 2
+        if rising and min(l[m] for m in stars) >= half:
+            result.append(i)
+        if not rising and max(h[m] for m in stars) <= half:
+            result.append(i)
+    return result
+
+def detect_three_stars_up(df):
+    return _detect_three_stars(df, rising=True)
+
+def detect_three_stars_down(df):
+    return _detect_three_stars(df, rising=False)
+
+def detect_pan_bottom(df):
+    """鍋底: 下落後、安値圏で小さな足が8〜15本もみ合い、上限を陽線で上抜ける"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(30, len(df)):
+        for n in range(8, 16):
+            s = i - n
+            if s - 11 < 0: continue
+            win = range(s, i)
+            if _has_flat(h, l, range(s, i+1)): continue
+            wh, wl = max(h[m] for m in win), min(l[m] for m in win)
+            mean = sum(c[m] for m in win) / n
+            if (wh - wl) / mean > 0.06: continue
+            if any(_body(o[m], c[m]) > mean * 0.02 for m in win): continue
+            if not c[s-1] < c[s-11] * 0.93: continue
+            if c[i] > o[i] and c[i] > wh:
+                result.append(i)
+                break
+    return result
+
+def detect_yagura_bottom(df):
+    """やぐら底: 下降中の大陰線 → 安値圏で小さな足が3〜8本 → 大陽線で切り返す"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(14, len(df)):
+        for n in range(3, 9):
+            k = i - n - 1
+            if k < 10: continue
+            b1, tr1 = _body(o[k], c[k]), _range(h[k], l[k])
+            if not c[k] < o[k] or tr1 == 0 or b1 / c[k] < 0.03 or b1 / tr1 < 0.6: continue
+            if not is_downtrend(c, k): continue
+            mid = range(k+1, i)
+            if _has_flat(h, l, range(k, i+1)): continue
+            if any(_body(o[m], c[m]) > b1 * 0.4 for m in mid): continue
+            mid_h = max(h[m] for m in mid)
+            if mid_h > (o[k] + c[k]) / 2 or min(l[m] for m in mid) < c[k] - b1 * 0.5: continue
+            if c[i] > o[i] and _body(o[i], c[i]) >= b1 * 0.6 and c[i] > mid_h:
+                result.append(i)
+                break
+    return result
+
+def detect_dango_top(df):
+    """団子天井: 上昇後、高値圏で小さな足が4〜10本固まり、窓を開けて陰線で下落する"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(25, len(df)):
+        for n in range(4, 11):
+            s = i - n
+            if s - 11 < 0: continue
+            win = range(s, i)
+            if _has_flat(h, l, range(s, i+1)): continue
+            wh, wl = max(h[m] for m in win), min(l[m] for m in win)
+            mean = sum(c[m] for m in win) / n
+            if (wh - wl) / mean > 0.05: continue
+            if any(_body(o[m], c[m]) > mean * 0.02 for m in win): continue
+            if not c[s-1] > c[s-11] * 1.05: continue
+            if h[i] < wl and c[i] < o[i]:  # 高値も固まりの安値に届かない＝窓を開けて下落
+                result.append(i)
+                break
+    return result
+
+
 # ─────────────────────────────
 #  方向確認
 # ─────────────────────────────
@@ -847,6 +1083,55 @@ PATTERNS = [
     {"name": "差し込み線", "direction": "bearish",
      "description": "下降中の大陰線の翌日、安く始まった陽線が前日の実体に食い込むが半値まで届かない形。戻り売りを示す下落継続サイン。",
      "detect": detect_thrusting, "confirm": confirmed_fall},
+    # ── v1.7 追加パターン ──
+    {"name": "陰の陰はらみ", "direction": "bullish",
+     "description": "下降中の大陰線の実体内に、小さな陰線が収まる形。売り勢力の弱まりを示す底打ちサイン。",
+     "detect": detect_bearish_in_bearish_harami, "confirm": confirmed_rise},
+    {"name": "陽の陽はらみ", "direction": "bearish",
+     "description": "上昇中の大陽線の実体内に、小さな陽線が収まる形。買い勢力の弱まりを示す天井サイン。",
+     "detect": detect_bullish_in_bullish_harami, "confirm": confirmed_fall},
+    {"name": "たくり線", "direction": "bullish",
+     "description": "下降中に前日の安値より安く始まり、売られた後に大きく戻して長い下ヒゲを残す足。底値圏で買いが入ったことを示す反転サイン。",
+     "detect": detect_takuri, "confirm": confirmed_rise, "exclude_examples_of": "カラカサ"},
+    {"name": "波高い線", "direction": "bearish",
+     "description": "上昇トレンド後に出る、上下に長いヒゲを持つ実体の小さな足。高値圏で売りと買いが激しくぶつかる天井警戒サイン。",
+     "detect": detect_high_wave, "confirm": confirmed_fall},
+    {"name": "捨て子底", "direction": "bullish",
+     "description": "下降中の陰線の後、窓を開けて十字線が出て、翌日さらに窓を開けて陽線で上がる形。十字線が取り残される強い底入れサイン。",
+     "detect": detect_abandoned_baby_bottom, "confirm": confirmed_rise},
+    {"name": "捨て子天井", "direction": "bearish",
+     "description": "上昇中の陽線の後、窓を開けて十字線が出て、翌日さらに窓を開けて陰線で下がる形。十字線が取り残される強い天井サイン。",
+     "detect": detect_abandoned_baby_top, "confirm": confirmed_fall},
+    {"name": "上値遊び", "direction": "bullish",
+     "description": "大陽線の後、その上半分で小さな足が4本ほどもみ合い、陽線で上抜ける形。高値圏の売りをこなした後の上昇継続サイン。",
+     "detect": detect_upper_play, "confirm": confirmed_rise},
+    {"name": "下値遊び", "direction": "bearish",
+     "description": "大陰線の後、その下半分で小さな足が4本ほどもみ合い、陰線で下抜ける形。安値圏の買いをこなした後の下落継続サイン。",
+     "detect": detect_lower_play, "confirm": confirmed_fall},
+    {"name": "抑え込み線", "direction": "bullish",
+     "description": "大陽線の後、その終値より上で小さな陰線が数本続き、陽線で上抜ける形。押しが浅く買い方の強さを示す上昇継続サイン。",
+     "detect": detect_pressing_line, "confirm": confirmed_rise},
+    {"name": "陽線五本", "direction": "bullish",
+     "description": "下降トレンド後の安値圏で、小さな陽線が5本続く形。買いが少しずつ入り始めた底打ちサイン。",
+     "detect": detect_five_bullish, "confirm": confirmed_rise},
+    {"name": "陰線五本", "direction": "bearish",
+     "description": "上昇トレンド後の高値圏で、小さな陰線が5本続く形。売りが少しずつ増えてきた天井サイン。",
+     "detect": detect_five_bearish, "confirm": confirmed_fall},
+    {"name": "鍋底", "direction": "bullish",
+     "description": "下落の後、安値圏で小さな足が長くもみ合い、その上限を陽線で上抜ける形。鍋の底のように時間をかけた底入れサイン。",
+     "detect": detect_pan_bottom, "confirm": confirmed_rise, "quiz_candles": HEAD_SHOULDERS_QUIZ_CANDLES},
+    {"name": "やぐら底", "direction": "bullish",
+     "description": "下降中の大陰線の後、安値圏で小さな足が数本続き、大陽線で切り返す形。大きな2本の足がやぐらのように立つ底入れサイン。",
+     "detect": detect_yagura_bottom, "confirm": confirmed_rise},
+    {"name": "団子天井", "direction": "bearish",
+     "description": "上昇の後、高値圏で小さな足が団子のように固まり、窓を開けて下落する形。上昇の勢いが尽きた天井サイン。",
+     "detect": detect_dango_top, "confirm": confirmed_fall, "quiz_candles": HEAD_SHOULDERS_QUIZ_CANDLES},
+    {"name": "上昇中の三ツ星", "direction": "bullish",
+     "description": "上昇中の大陽線の後、その上半分で十字線のような小さな足（星）が3本続く形。一服しながらも売りが出ない上昇継続サイン。星が2本なら二ツ星と呼ぶ。",
+     "detect": detect_three_stars_up, "confirm": confirmed_rise},
+    {"name": "下落中の三ツ星", "direction": "bearish",
+     "description": "下降中の大陰線の後、その下半分で十字線のような小さな足（星）が3本続く形。一服しながらも買いが入らない下落継続サイン。星が2本なら二ツ星と呼ぶ。",
+     "detect": detect_three_stars_down, "confirm": confirmed_fall},
 ]
 
 
@@ -950,6 +1235,15 @@ def main(only=None):
     print("\n=== 書き出し ===")
     for pat in patterns:
         pname = pat["name"]
+        # 形の似たパターンと同じ実例（同じ銘柄・同じ日）は、どちらの答えにも取れるので除く
+        other = pat.get("exclude_examples_of")
+        other_path = os.path.join(OUTPUT_DIR, f"{other}.json") if other else None
+        if other_path and os.path.exists(other_path):
+            with open(other_path, encoding="utf-8") as f:
+                taken = {e["id"] for e in json.load(f)["examples"]}
+            before = len(buckets[pname])
+            buckets[pname] = [e for e in buckets[pname] if e["id"] not in taken]
+            print(f"  {pname}: {other}と同じ実例 {before - len(buckets[pname])} 件を除外")
         out = {"pattern": pname, "direction": pat["direction"],
                "description": pat["description"], "examples": buckets[pname]}
         path = os.path.join(OUTPUT_DIR, f"{pname}.json")
