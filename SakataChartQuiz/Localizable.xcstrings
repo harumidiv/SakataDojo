@@ -3076,6 +3076,78 @@
         }
       }
     },
+    "pattern.description.上昇中の三ツ星" : {
+      "comment" : "ローソク足パターン「上昇中の三ツ星」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bullish candle in an uptrend, three small, doji-like candles (stars) form in its upper half. A continuation signal: the rise pauses, but no selling emerges. With two stars, it is called Two Stars."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇中の大陽線の後、その上半分で十字線のような小さな足（星）が3本続く形。一服しながらも売りが出ない上昇継続サイン。星が2本なら二ツ星と呼ぶ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 중 대양봉 이후 그 상단 절반에서 십자형 같은 작은 봉(별) 3개가 이어지는 형태. 쉬어가면서도 매도가 나오지 않는 상승 지속 신호. 별이 2개면 두 별형이라 부른다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến tăng lớn trong xu hướng tăng, ba nến nhỏ giống doji (sao) xuất hiện ở nửa trên của nó. Tín hiệu tiếp diễn tăng: giá tạm nghỉ nhưng không xuất hiện lực bán. Nếu chỉ có hai sao thì gọi là Hai Sao."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上漲中的大陽線之後，在其上半部連續出現3根類似十字線的小K線（星）。漲勢暫歇卻未見賣壓的上漲持續訊號。星只有2根時稱為二星。"
+          }
+        }
+      }
+    },
+    "pattern.description.下落中の三ツ星" : {
+      "comment" : "ローソク足パターン「下落中の三ツ星」の説明文",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "After a large bearish candle in a downtrend, three small, doji-like candles (stars) form in its lower half. A continuation signal: the decline pauses, but no buying emerges. With two stars, it is called Two Stars."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下降中の大陰線の後、その下半分で十字線のような小さな足（星）が3本続く形。一服しながらも買いが入らない下落継続サイン。星が2本なら二ツ星と呼ぶ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 대음봉 이후 그 하단 절반에서 십자형 같은 작은 봉(별) 3개가 이어지는 형태. 쉬어가면서도 매수가 들어오지 않는 하락 지속 신호. 별이 2개면 두 별형이라 부른다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sau một nến giảm lớn trong xu hướng giảm, ba nến nhỏ giống doji (sao) xuất hiện ở nửa dưới của nó. Tín hiệu tiếp diễn giảm: giá tạm nghỉ nhưng không có lực mua. Nếu chỉ có hai sao thì gọi là Hai Sao."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中的大陰線之後，在其下半部連續出現3根類似十字線的小K線（星）。跌勢暫歇卻未見買盤的下跌持續訊號。星只有2根時稱為二星。"
+          }
+        }
+      }
+    },
     "pattern.name.あて首線" : {
       "comment" : "酒田五法のローソク足パターン名",
       "localizations" : {
@@ -5063,6 +5135,78 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "團子頂"
+          }
+        }
+      }
+    },
+    "pattern.name.上昇中の三ツ星" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Three Stars in an Uptrend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上昇中の三ツ星"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상승 중 세 별형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ba Sao Trong Xu Hướng Tăng"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上升中三星"
+          }
+        }
+      }
+    },
+    "pattern.name.下落中の三ツ星" : {
+      "comment" : "酒田五法のローソク足パターン名",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Three Stars in a Downtrend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下落中の三ツ星"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "하락 중 세 별형"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ba Sao Trong Xu Hướng Giảm"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "下跌中三星"
           }
         }
       }

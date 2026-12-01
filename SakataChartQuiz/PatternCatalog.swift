@@ -83,6 +83,8 @@ enum PatternCatalog {
         .init(id: "上値遊び", category: .sanpo, reading: "うわねあそび"),
         .init(id: "抑え込み線", category: .sanpo, reading: "おさえこみせん"),
         .init(id: "下値遊び", category: .sanpo, reading: "したねあそび"),
+        .init(id: "上昇中の三ツ星", category: .sanpo, reading: "じょうしょうちゅうのみつぼし"),
+        .init(id: "下落中の三ツ星", category: .sanpo, reading: "げらくちゅうのみつぼし"),
         .init(id: "捨て子底", category: .gap, reading: "すてごぞこ"),
         .init(id: "捨て子天井", category: .gap, reading: "すてごてんじょう"),
         .init(id: "陰の陰はらみ", category: .twoCandle, reading: "いんのいんはらみ"),
@@ -114,8 +116,8 @@ enum PatternCatalog {
         ["たくり線", "カラカサ"],
         ["捨て子底", "下放れの星"],
         ["捨て子天井", "上放れの星"],
-        ["上値遊び", "抑え込み線", "上げ三法"],
-        ["下値遊び", "下げ三法"],
+        ["上値遊び", "抑え込み線", "上げ三法", "上昇中の三ツ星"],
+        ["下値遊び", "下げ三法", "下落中の三ツ星"],
     ]
 
     static func areLookAlike(_ a: String, _ b: String) -> Bool {

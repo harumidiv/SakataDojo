@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-酒田五法クイズ用JSONデータ生成スクリプト（全56パターン対応版）
+酒田五法クイズ用JSONデータ生成スクリプト（全58パターン対応版）
 JPX上場銘柄（プライム・スタンダード）を全件スキャンして各パターン最大500件収集する。
 """
 
@@ -735,6 +735,33 @@ def detect_five_bullish(df):
 def detect_five_bearish(df):
     return _detect_five_candles(df, bullish=False)
 
+def _detect_three_stars(df, rising):
+    """上昇中の三ツ星 / 下落中の三ツ星: トレンド中の大きな足の後、その実体の上半分（下半分）に星が3本続く"""
+    o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
+    result = []
+    for i in range(14, len(df)):
+        k = i - 3
+        b1, tr1 = _body(o[k], c[k]), _range(h[k], l[k])
+        if tr1 == 0 or c[k] == 0 or b1 / c[k] < 0.03 or b1 / tr1 < 0.5: continue
+        if rising != (c[k] > o[k]): continue
+        if rising and not is_uptrend(c, k): continue
+        if not rising and not is_downtrend(c, k): continue
+        stars = range(k+1, i+1)
+        if _has_flat(h, l, range(k, i+1)): continue
+        if any(_body(o[m], c[m]) > b1 * 0.2 or _range(h[m], l[m]) > b1 * 0.4 for m in stars): continue
+        half = (o[k] + c[k]) / 2
+        if rising and min(l[m] for m in stars) >= half:
+            result.append(i)
+        if not rising and max(h[m] for m in stars) <= half:
+            result.append(i)
+    return result
+
+def detect_three_stars_up(df):
+    return _detect_three_stars(df, rising=True)
+
+def detect_three_stars_down(df):
+    return _detect_three_stars(df, rising=False)
+
 def detect_pan_bottom(df):
     """鍋底: 下落後、安値圏で小さな足が8〜15本もみ合い、上限を陽線で上抜ける"""
     o, h, l, c = df["Open"].values, df["High"].values, df["Low"].values, df["Close"].values
@@ -1099,6 +1126,12 @@ PATTERNS = [
     {"name": "団子天井", "direction": "bearish",
      "description": "上昇の後、高値圏で小さな足が団子のように固まり、窓を開けて下落する形。上昇の勢いが尽きた天井サイン。",
      "detect": detect_dango_top, "confirm": confirmed_fall, "quiz_candles": HEAD_SHOULDERS_QUIZ_CANDLES},
+    {"name": "上昇中の三ツ星", "direction": "bullish",
+     "description": "上昇中の大陽線の後、その上半分で十字線のような小さな足（星）が3本続く形。一服しながらも売りが出ない上昇継続サイン。星が2本なら二ツ星と呼ぶ。",
+     "detect": detect_three_stars_up, "confirm": confirmed_rise},
+    {"name": "下落中の三ツ星", "direction": "bearish",
+     "description": "下降中の大陰線の後、その下半分で十字線のような小さな足（星）が3本続く形。一服しながらも買いが入らない下落継続サイン。星が2本なら二ツ星と呼ぶ。",
+     "detect": detect_three_stars_down, "confirm": confirmed_fall},
 ]
 
 

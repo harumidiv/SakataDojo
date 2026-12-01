@@ -67,6 +67,8 @@ enum PatternText {
         case "鍋底": return String(localized: "pattern.name.鍋底", defaultValue: "鍋底", comment: "酒田五法のローソク足パターン名")
         case "やぐら底": return String(localized: "pattern.name.やぐら底", defaultValue: "やぐら底", comment: "酒田五法のローソク足パターン名")
         case "団子天井": return String(localized: "pattern.name.団子天井", defaultValue: "団子天井", comment: "酒田五法のローソク足パターン名")
+        case "上昇中の三ツ星": return String(localized: "pattern.name.上昇中の三ツ星", defaultValue: "上昇中の三ツ星", comment: "酒田五法のローソク足パターン名")
+        case "下落中の三ツ星": return String(localized: "pattern.name.下落中の三ツ星", defaultValue: "下落中の三ツ星", comment: "酒田五法のローソク足パターン名")
         default: return pattern
         }
     }
@@ -129,6 +131,8 @@ enum PatternText {
         case "鍋底": return String(localized: "pattern.description.鍋底", defaultValue: "下落の後、安値圏で小さな足が長くもみ合い、その上限を陽線で上抜ける形。鍋の底のように時間をかけた底入れサイン。", comment: "ローソク足パターン「鍋底」の説明文")
         case "やぐら底": return String(localized: "pattern.description.やぐら底", defaultValue: "下降中の大陰線の後、安値圏で小さな足が数本続き、大陽線で切り返す形。大きな2本の足がやぐらのように立つ底入れサイン。", comment: "ローソク足パターン「やぐら底」の説明文")
         case "団子天井": return String(localized: "pattern.description.団子天井", defaultValue: "上昇の後、高値圏で小さな足が団子のように固まり、窓を開けて下落する形。上昇の勢いが尽きた天井サイン。", comment: "ローソク足パターン「団子天井」の説明文")
+        case "上昇中の三ツ星": return String(localized: "pattern.description.上昇中の三ツ星", defaultValue: "上昇中の大陽線の後、その上半分で十字線のような小さな足（星）が3本続く形。一服しながらも売りが出ない上昇継続サイン。星が2本なら二ツ星と呼ぶ。", comment: "ローソク足パターン「上昇中の三ツ星」の説明文")
+        case "下落中の三ツ星": return String(localized: "pattern.description.下落中の三ツ星", defaultValue: "下降中の大陰線の後、その下半分で十字線のような小さな足（星）が3本続く形。一服しながらも買いが入らない下落継続サイン。星が2本なら二ツ星と呼ぶ。", comment: "ローソク足パターン「下落中の三ツ星」の説明文")
         default: return nil
         }
     }
