@@ -19,6 +19,7 @@ private enum AppScreen {
 private enum AppTab: Hashable {
     case home
     case study
+    case survival
     case settings
 }
 
@@ -507,6 +508,10 @@ struct ContentView: View {
             studyScreen
                 .tabItem { Label("図鑑", systemImage: "books.vertical.fill") }
                 .tag(AppTab.study)
+
+            SurvivalView(onShowLeaderboards: { gameCenter.showLeaderboards() })
+                .tabItem { Label("サバイバル", systemImage: "chart.line.uptrend.xyaxis") }
+                .tag(AppTab.survival)
 
             SettingsView(
                 adRemoval: adRemoval,

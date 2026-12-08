@@ -1,0 +1,689 @@
+import SwiftUI
+
+/// プレイ中に酒田五法のサインをどこまで見せるか
+enum SurvivalSignalDisplay: String, CaseIterable, Identifiable {
+    /// パターン名と上昇/下落まで表示する
+    case name
+    /// 「何かのサインが出た」ことだけ知らせる（名前と向きは自分で考える。「答えを見る」で確認できる）
+    case hint
+    /// 何も表示しない
+    case hidden
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .name: return "パターン名まで表示"
+        case .hint: return "出現だけ知らせる"
+        case .hidden: return "表示しない"
+        }
+    }
+}
+
+/// サバイバルタブ。過去の実チャートを1日ずつ進めながら仮想売買し、資金を減らさずに何ステージ生き残れるかを競う。
+struct SurvivalView: View {
+    /// ランキングを表示できたら true（Game Center 未サインインなら false）
+    let onShowLeaderboards: () -> Bool
+
+    @State private var game = SurvivalGame()
+    @State private var showsGameCenterSignInHelp = false
+    @State private var lots = 1
+    @State private var showsRestartConfirmation = false
+    @State private var showsSkipConfirmation = false
+    @AppStorage("survivalSignalDisplay") private var signalDisplay: SurvivalSignalDisplay = .hint
+    /// 「出現だけ知らせる」で「答えを見る」を押した日。日付が進めば自然に隠れる
+    @State private var revealedDay: Int?
+    @AppStorage(SurvivalGame.bestStageKey) private var bestStage = 0
+    @AppStorage(SurvivalGame.bestAssetsKey) private var bestAssets: Double = 0
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch game.loadState {
+                case .idle, .loading:
+                    ProgressView("チャートを読み込み中...")
+                case .failed:
+                    ContentUnavailableView(
+                        "チャートを読み込めませんでした",
+                        systemImage: "exclamationmark.triangle",
+                        description: Text("survival_market.bin がアプリに含まれているか確認してください。")
+                    )
+                case .loaded:
+                    if let run = game.run, let stock = game.stock {
+                        if run.isStageFinished {
+                            SurvivalStageResultView(
+                                run: run,
+                                stock: stock,
+                                market: game.market!,
+                                onNext: {
+                                    lots = 1
+                                    game.nextStage()
+                                },
+                                onRestart: {
+                                    game.abandonRun()
+                                }
+                            )
+                        } else {
+                            playScreen(run: run, stock: stock)
+                        }
+                    } else {
+                        introScreen
+                    }
+                }
+            }
+            .navigationTitle("サバイバル")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let run = game.run, !run.isStageFinished {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Picker(selection: $signalDisplay) {
+                                ForEach(SurvivalSignalDisplay.allCases) { option in
+                                    Text(option.title).tag(option)
+                                }
+                            } label: {
+                                Label("サインの表示", systemImage: "lightbulb")
+                            }
+                            .pickerStyle(.menu)
+                            Button {
+                                showsSkipConfirmation = true
+                            } label: {
+                                Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
+                            }
+                            Button(role: .destructive) {
+                                showsRestartConfirmation = true
+                            } label: {
+                                Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                        .accessibilityLabel("メニュー")
+                    }
+                }
+            }
+            .confirmationDialog("銘柄を変えますか？", isPresented: $showsSkipConfirmation, titleVisibility: .visible) {
+                Button("銘柄を変える") {
+                    lots = 1
+                    game.skipStock()
+                }
+            } message: {
+                if let run = game.run, run.shares > 0 {
+                    Text("持ち株（\(run.shares)株）は今日の終値で決済されます。別の銘柄で、このステージの\(SurvivalRules.stageDays)営業日をやり直します。")
+                } else {
+                    Text("別の銘柄で、このステージの\(SurvivalRules.stageDays)営業日をやり直します。")
+                }
+            }
+            .confirmationDialog("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsRestartConfirmation, titleVisibility: .visible) {
+                Button("再スタート", role: .destructive) {
+                    lots = 1
+                    game.restartRun()
+                }
+            } message: {
+                Text("今のゲームは終了し、ステージ1からやり直します。最高記録は残ります。")
+            }
+        }
+        .task { await game.loadIfNeeded() }
+        .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
+            Button("閉じる", role: .cancel) {}
+        } message: {
+            Text("設定アプリの「Game Center」からサインインすると、ランキングに参加できます。")
+        }
+    }
+
+    // MARK: - 開始画面
+
+    private var introScreen: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                VStack(spacing: 8) {
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                        .font(.system(size: 44))
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+                    Text("実チャートで仮想トレード")
+                        .font(.title2.bold())
+                    Text("過去の日本株チャートを1日ずつ進めながら売買します。銘柄名と日付は、ステージが終わるまで隠されています。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    ruleRow("yensign.circle", "初期資金 \(Self.yen(SurvivalRules.initialCash))でスタート")
+                    ruleRow("calendar", "1ステージ \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済")
+                    ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
+                    ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（パターン名を出すかはメニューで選べます）")
+                    ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
+                    ruleRow("heart.slash", "総資産が\(Self.yen(SurvivalRules.gameOverLine))を下回るとゲームオーバー")
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
+
+                if bestStage > 0 || bestAssets > 0 {
+                    HStack {
+                        recordTile(title: "最高到達", value: "\(bestStage)ステージ")
+                        recordTile(title: "最高資産", value: Self.yen(bestAssets))
+                    }
+                }
+
+                Button {
+                    if !onShowLeaderboards() {
+                        showsGameCenterSignInHelp = true
+                    }
+                } label: {
+                    Label("最高資産ランキング", systemImage: "trophy.fill")
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered)
+            }
+            .frame(maxWidth: 600)
+            .padding(20)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                lots = 1
+                game.startNewRun()
+            } label: {
+                Label("サバイバルを始める", systemImage: "play.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .frame(maxWidth: 600)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color.secondary.opacity(0.04).ignoresSafeArea())
+    }
+
+    private func ruleRow(_ systemImage: String, _ text: LocalizedStringKey) -> some View {
+        Label {
+            Text(text).font(.subheadline)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(.orange)
+        }
+    }
+
+    private func recordTile(title: LocalizedStringKey, value: String) -> some View {
+        VStack(spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.headline.monospacedDigit())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
+    }
+
+    // MARK: - プレイ画面
+
+    private func playScreen(run: SurvivalRun, stock: SurvivalMarket.Stock) -> some View {
+        let windowStart = max(0, run.day - SurvivalRules.historyCount + 1)
+        let window = windowStart...run.day
+        let candles = stock.candles(in: window)
+        let close = stock.close(at: run.day)
+        let previousClose = run.day > 0 ? stock.close(at: run.day - 1) : close
+        let assets = game.totalAssets(of: run)
+        let todaySignals = stock.signals(in: run.day...run.day)
+        let maxBuy = game.maxBuyLots(of: run)
+        let maxSell = run.shares / SurvivalRules.lotSize
+
+        return ScrollView {
+            VStack(spacing: 12) {
+                statusHeader(run: run, assets: assets)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("銘柄 ？？？")
+                            .font(.headline)
+                        Spacer()
+                        Text(Self.price(close))
+                            .font(.title3.bold().monospacedDigit())
+                        Text(Self.signedPercent((close - previousClose) / previousClose))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(Self.changeColor(close - previousClose))
+                    }
+
+                    CandlestickChartView(candles: candles, dividerIndex: nil)
+                        .frame(height: 240)
+
+                    SurvivalMarkerStrip(
+                        window: window,
+                        signals: signalDisplay == .hidden ? [] : stock.signals(in: window),
+                        market: game.market!,
+                        trades: run.trades,
+                        revealsDirection: signalDisplay == .name
+                    )
+                    .frame(height: 16)
+
+                    if !todaySignals.isEmpty {
+                        switch signalDisplay {
+                        case .name:
+                            signalChips(todaySignals)
+                        case .hint:
+                            // 「答えを見る」の前後で高さが変わって下のカードが動かないようにする
+                            Group {
+                                if revealedDay == run.day {
+                                    signalChips(todaySignals)
+                                } else {
+                                    signalHint(day: run.day)
+                                }
+                            }
+                            .frame(minHeight: 34, alignment: .leading)
+                        case .hidden:
+                            EmptyView()
+                        }
+                    }
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
+
+                if let event = run.lastEvent {
+                    Text(Self.eventText(event))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                positionCard(run: run, close: close)
+            }
+            .frame(maxWidth: 600)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom) {
+            orderPanel(maxBuy: maxBuy, maxSell: maxSell)
+        }
+        .background(Color.secondary.opacity(0.04).ignoresSafeArea())
+        .sensoryFeedback(.selection, trigger: run.day)
+    }
+
+    private func statusHeader(run: SurvivalRun, assets: Double) -> some View {
+        let change = assets - run.stageStartAssets
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("ステージ \(run.stage)")
+                    .font(.headline)
+                Text("残り\(run.remainingDays)営業日")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Self.yen(assets))
+                    .font(.title3.bold().monospacedDigit())
+                Text("このステージ \(Self.signedYen(change))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Self.changeColor(change))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            GameOverGauge(assets: assets)
+                .frame(height: 4)
+                .offset(y: 8)
+        }
+        .padding(.bottom, 8)
+    }
+
+    private func signalChips(_ signals: [SurvivalMarket.Signal]) -> some View {
+        let market = game.market!
+        return VStack(alignment: .leading, spacing: 4) {
+            ForEach(signals, id: \.pattern) { signal in
+                let info = market.patterns[signal.pattern]
+                Label {
+                    Text("\(PatternText.name(for: info.id))が出現（\(info.isBullish ? String(localized: "上昇サイン") : String(localized: "下落サイン"))）")
+                        .font(.subheadline.bold())
+                } icon: {
+                    Image(systemName: "lightbulb.fill")
+                }
+                .foregroundStyle(info.isBullish ? Self.upColor : Self.downColor)
+            }
+        }
+    }
+
+    private func signalHint(day: Int) -> some View {
+        HStack {
+            Label("酒田五法のサインが出現！", systemImage: "lightbulb.fill")
+                .font(.subheadline.bold())
+                .foregroundStyle(.orange)
+            Spacer()
+            Button("答えを見る") { revealedDay = day }
+                .font(.caption)
+                .buttonStyle(.bordered)
+        }
+    }
+
+    private func positionCard(run: SurvivalRun, close: Double) -> some View {
+        let unrealized = run.shares > 0 ? (close - run.averageCost) * Double(run.shares) : 0
+        return VStack(spacing: 8) {
+            LabeledContent("現金") {
+                Text(Self.yen(run.cash)).monospacedDigit()
+            }
+            LabeledContent("保有") {
+                Text("\(run.shares)株").monospacedDigit()
+            }
+            if run.shares > 0 {
+                LabeledContent("平均取得単価") {
+                    Text(Self.price(run.averageCost)).monospacedDigit()
+                }
+                LabeledContent("含み損益") {
+                    Text(Self.signedYen(unrealized))
+                        .monospacedDigit()
+                        .foregroundStyle(Self.changeColor(unrealized))
+                }
+            }
+        }
+        .font(.subheadline)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
+    }
+
+    private func orderPanel(maxBuy: Int, maxSell: Int) -> some View {
+        let upperLots = max(1, max(maxBuy, maxSell))
+        return VStack(spacing: 8) {
+            HStack {
+                Stepper(value: $lots, in: 1...upperLots) {
+                    Text("数量 \(lots * SurvivalRules.lotSize)株")
+                        .font(.subheadline.monospacedDigit())
+                }
+                // 1回押すと最大、もう一度押すと100株に戻す。
+                // 最大は「買える最大」と「持ち株すべて」の大きい方。買うときは買える分だけ、売るときは持ち株までに収まる
+                Button(lots >= upperLots ? "\(SurvivalRules.lotSize)株に" : "最大") {
+                    lots = lots >= upperLots ? 1 : upperLots
+                }
+                .font(.subheadline)
+                .buttonStyle(.bordered)
+                .disabled(upperLots == 1)
+            }
+            HStack(spacing: 8) {
+                Button {
+                    game.perform(.buy(lots: lots))
+                } label: {
+                    Text("買う").frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Self.upColor)
+                .disabled(maxBuy == 0)
+
+                Button {
+                    game.perform(.sell(lots: lots))
+                } label: {
+                    Text("売る").frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Self.downColor)
+                .disabled(maxSell == 0)
+
+                Button {
+                    game.perform(.hold)
+                } label: {
+                    Text("様子見").frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered)
+            }
+            .font(.headline)
+            Text("ボタンを押すと1営業日進み、翌日の始値で約定します")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: 600)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .onChange(of: upperLots) { _, newValue in lots = min(lots, newValue) }
+    }
+
+    // MARK: - 表示ヘルパー
+
+    static let upColor = Color(red: 0.85, green: 0.1, blue: 0.1)
+    static let downColor = Color(red: 0.1, green: 0.3, blue: 0.85)
+
+    static func changeColor(_ value: Double) -> Color {
+        value > 0 ? upColor : (value < 0 ? downColor : .secondary)
+    }
+
+    static func yen(_ value: Double) -> String {
+        String(localized: "\(Int(value.rounded()).formatted())円", comment: "金額（円）")
+    }
+
+    static func signedYen(_ value: Double) -> String {
+        let rounded = Int(value.rounded())
+        let sign = rounded > 0 ? "+" : ""
+        return sign + yen(Double(rounded))
+    }
+
+    static func price(_ value: Double) -> String {
+        String(localized: "\(value.formatted(.number.precision(.fractionLength(0...1))))円", comment: "株価（円）")
+    }
+
+    static func signedPercent(_ value: Double) -> String {
+        guard value.isFinite else { return "" }
+        return value.formatted(.percent.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)))
+    }
+
+    static func eventText(_ event: SurvivalEvent) -> String {
+        switch event {
+        case .bought(let shares, let price):
+            return String(localized: "\(shares)株を\(Self.price(price))で買いました", comment: "サバイバル: 買い注文の約定")
+        case .sold(let shares, let price):
+            return String(localized: "\(shares)株を\(Self.price(price))で売りました", comment: "サバイバル: 売り注文の約定")
+        case .skipped(let name, let ticker, let profit):
+            if let profit {
+                return String(localized: "銘柄を変えました。前の銘柄は\(name)（\(ticker)）、決済した損益は\(Self.signedYen(profit))です", comment: "サバイバル: 銘柄を変えた（持ち株を決済した）")
+            }
+            return String(localized: "銘柄を変えました。前の銘柄は\(name)（\(ticker)）でした", comment: "サバイバル: 銘柄を変えた")
+        case .insufficientCash:
+            return String(localized: "始値が上がり、資金が足りず買えませんでした", comment: "サバイバル: 資金不足で約定しなかった")
+        }
+    }
+}
+
+/// チャートの下に、サインの出た日と売買した日を印で並べる（チャートと同じ横位置）
+private struct SurvivalMarkerStrip: View {
+    let window: ClosedRange<Int>
+    let signals: [SurvivalMarket.Signal]
+    let market: SurvivalMarket
+    let trades: [SurvivalTrade]
+    /// false のときはサインの印を同じ色にして、上昇/下落を見せない
+    var revealsDirection = true
+
+    var body: some View {
+        Canvas { context, size in
+            let slot = size.width / CGFloat(window.count)
+            func x(_ index: Int) -> CGFloat { CGFloat(index - window.lowerBound) * slot + slot / 2 }
+
+            for signal in signals {
+                let color = !revealsDirection ? Color.orange
+                    : (market.patterns[signal.pattern].isBullish ? SurvivalView.upColor : SurvivalView.downColor)
+                let r: CGFloat = 2.5
+                context.fill(
+                    Path(ellipseIn: CGRect(x: x(signal.index) - r, y: 2, width: r * 2, height: r * 2)),
+                    with: .color(color.opacity(0.7))
+                )
+            }
+            for trade in trades where window.contains(trade.index) {
+                let cx = x(trade.index)
+                var path = Path()
+                if trade.side == .buy {
+                    path.move(to: CGPoint(x: cx, y: size.height - 8))
+                    path.addLine(to: CGPoint(x: cx - 4, y: size.height))
+                    path.addLine(to: CGPoint(x: cx + 4, y: size.height))
+                } else {
+                    path.move(to: CGPoint(x: cx, y: size.height))
+                    path.addLine(to: CGPoint(x: cx - 4, y: size.height - 8))
+                    path.addLine(to: CGPoint(x: cx + 4, y: size.height - 8))
+                }
+                path.closeSubpath()
+                context.fill(path, with: .color(trade.side == .buy ? SurvivalView.upColor : SurvivalView.downColor))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// ゲームオーバーラインまでの余裕を示す細いバー
+private struct GameOverGauge: View {
+    let assets: Double
+
+    var body: some View {
+        let ratio = (assets - SurvivalRules.gameOverLine) / (SurvivalRules.initialCash - SurvivalRules.gameOverLine)
+        let clamped = min(max(ratio, 0), 1)
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(0.15))
+                Capsule()
+                    .fill(clamped < 0.3 ? Color.red : (clamped < 0.6 ? Color.orange : Color.green))
+                    .frame(width: geo.size.width * clamped)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("ゲームオーバーまでの余裕")
+        .accessibilityValue(clamped.formatted(.percent.precision(.fractionLength(0))))
+    }
+}
+
+/// ステージ終了画面。銘柄名と期間を明かし、損益と出ていたサインを振り返る。
+private struct SurvivalStageResultView: View {
+    let run: SurvivalRun
+    let stock: SurvivalMarket.Stock
+    let market: SurvivalMarket
+    let onNext: () -> Void
+    let onRestart: () -> Void
+
+    var body: some View {
+        let change = run.cash - run.stageStartAssets
+        let range = run.stageStart...run.day
+        let chartRange = max(0, run.stageStart - 20)...run.day
+        let stageSignals = stock.signals(in: (run.stageStart + 1)...max(run.stageStart + 1, run.day))
+
+        ScrollView {
+            VStack(spacing: 16) {
+                VStack(spacing: 6) {
+                    Text(run.isGameOver ? "ゲームオーバー" : "ステージ \(run.stage) クリア")
+                        .font(.title.bold())
+                        .foregroundStyle(run.isGameOver ? .red : .primary)
+                    Text(SurvivalView.signedYen(change))
+                        .font(.title2.bold().monospacedDigit())
+                        .foregroundStyle(SurvivalView.changeColor(change))
+                    Text("総資産 \(SurvivalView.yen(run.cash))")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(stock.name)（\(stock.ticker)）")
+                        .font(.headline)
+                    Text("\(SurvivalMarket.displayDate(stock.days[range.lowerBound])) 〜 \(SurvivalMarket.displayDate(stock.days[range.upperBound]))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    CandlestickChartView(candles: stock.candles(in: chartRange), dividerIndex: nil)
+                        .frame(height: 200)
+                    SurvivalMarkerStrip(window: chartRange, signals: stageSignals, market: market, trades: run.trades)
+                        .frame(height: 16)
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
+
+                if !run.trades.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("売買の記録").font(.headline)
+                        ForEach(Array(run.trades.enumerated()), id: \.offset) { _, trade in
+                            HStack {
+                                Text(SurvivalMarket.displayDate(stock.days[trade.index]))
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize()
+                                Text(trade.side == .buy ? "買い" : "売り")
+                                    .foregroundStyle(trade.side == .buy ? SurvivalView.upColor : SurvivalView.downColor)
+                                Spacer()
+                                Text("\(trade.shares)株 × \(SurvivalView.price(trade.price))")
+                                    .monospacedDigit()
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
+                }
+
+                if !stageSignals.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("この期間に出たサイン").font(.headline)
+                        ForEach(Array(stageSignals.enumerated()), id: \.offset) { _, signal in
+                            let info = market.patterns[signal.pattern]
+                            let after = Self.change(stock: stock, from: signal.index, days: 5)
+                            HStack {
+                                Text(SurvivalMarket.displayDate(stock.days[signal.index]))
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize()
+                                Text(PatternText.name(for: info.id))
+                                    .foregroundStyle(info.isBullish ? SurvivalView.upColor : SurvivalView.downColor)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                Spacer()
+                                if let after {
+                                    Text("5日後 \(SurvivalView.signedPercent(after))")
+                                        .monospacedDigit()
+                                        .fixedSize()
+                                        .foregroundStyle(SurvivalView.changeColor(after))
+                                }
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
+                }
+            }
+            .frame(maxWidth: 600)
+            .padding(20)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Group {
+                if run.isGameOver {
+                    VStack(spacing: 4) {
+                        Text("\(run.stagesCleared)ステージ生き残りました")
+                            .font(.subheadline)
+                        Button(action: onRestart) {
+                            Label("タイトルへ戻る", systemImage: "arrow.counterclockwise")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                } else {
+                    Button(action: onNext) {
+                        Label("次のステージへ", systemImage: "arrow.right")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            .frame(maxWidth: 600)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color.secondary.opacity(0.04).ignoresSafeArea())
+        .onAppear {
+            SoundEffectPlayer.shared.play(change >= 0 && !run.isGameOver ? .correct : .wrong)
+        }
+    }
+
+    /// サインの日の終値から n 営業日後の終値までの変化率（データの外なら nil）
+    static func change(stock: SurvivalMarket.Stock, from index: Int, days: Int) -> Double? {
+        let target = index + days
+        guard target < stock.count else { return nil }
+        let base = stock.close(at: index)
+        return (stock.close(at: target) - base) / base
+    }
+}
