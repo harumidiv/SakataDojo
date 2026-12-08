@@ -394,8 +394,15 @@ struct SurvivalView: View {
                 }
                 // 1回押すと最大、もう一度押すと100株に戻す。
                 // 最大は「買える最大」と「持ち株すべて」の大きい方。買うときは買える分だけ、売るときは持ち株までに収まる
-                Button(lots >= upperLots ? "\(SurvivalRules.lotSize)株に" : "最大") {
+                Button {
                     lots = lots >= upperLots ? 1 : upperLots
+                } label: {
+                    // 表示を切り替えてもボタンの幅が変わらないよう、長い方の文言で幅を確保しておく
+                    ZStack {
+                        Text("\(SurvivalRules.lotSize)株に").hidden()
+                        Text("最大").hidden()
+                        Text(lots >= upperLots ? "\(SurvivalRules.lotSize)株に" : "最大")
+                    }
                 }
                 .font(.subheadline)
                 .buttonStyle(.bordered)
@@ -423,7 +430,7 @@ struct SurvivalView: View {
                 Button {
                     game.perform(.hold)
                 } label: {
-                    Text("様子見").frame(maxWidth: .infinity, minHeight: 36)
+                    Text("次の日へ").frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.bordered)
             }
