@@ -3,6 +3,7 @@
 // 出力: AppStoreScreenshots/GameCenter/<言語>/<リーダーボード>_1024.png（1024×1024・透過なしの RGB PNG）
 //   best_streak_1024.png       … sakatadojo.leaderboard.bestStreak（最高連続正解）
 //   daily_best_streak_1024.png … sakatadojo.leaderboard.dailyBestStreak（デイリー最長連続日数）
+//   survival_best_assets_1024.png … sakatadojo.leaderboard.survivalBestAssets（サバイバル最高資産）
 import AppKit
 import CoreGraphics
 import Foundation
@@ -28,6 +29,8 @@ enum Motif {
     case risingCandles
     /// 7日分のカレンダーと炎（デイリーの連続日数）
     case dailyCalendar
+    /// 上下しながら増えていく資産の線と、下に引いたゲームオーバーライン（サバイバルの最高資産）
+    case survivalAssets
 }
 
 struct LeaderboardSpec {
@@ -51,6 +54,13 @@ let leaderboards = [
         "ko": "데일리 최장 연속 일수",
         "zh-Hant": "每日挑戰最長連續天數",
         "vi": "Chuỗi ngày dài nhất",
+    ]),
+    LeaderboardSpec(fileName: "survival_best_assets_1024.png", motif: .survivalAssets, titles: [
+        "ja": "サバイバル最高資産",
+        "en": "Survival Top Assets",
+        "ko": "서바이벌 최고 자산",
+        "zh-Hant": "生存模式最高資產",
+        "vi": "Tài sản cao nhất",
     ]),
 ]
 
@@ -192,6 +202,43 @@ func drawDailyCalendar(_ ctx: CGContext) {
     }
 }
 
+/// 上下しながら右肩上がりに増える資産の線。下の破線はゲームオーバーライン
+func drawSurvivalAssets(_ ctx: CGContext) {
+    let left: CGFloat = 150, right: CGFloat = 640
+    let points: [CGFloat] = [470, 520, 490, 560, 530, 610, 580, 660, 640, 740]
+    let lineY: CGFloat = 400
+
+    withGlow(ctx, color: neonMagenta, blur: 18) {
+        ctx.setStrokeColor(neonMagenta.cgColor)
+        ctx.setLineWidth(5)
+        ctx.setLineDash(phase: 0, lengths: [22, 16])
+        ctx.move(to: CGPoint(x: left - 30, y: lineY))
+        ctx.addLine(to: CGPoint(x: right + 30, y: lineY))
+        ctx.strokePath()
+        ctx.setLineDash(phase: 0, lengths: [])
+    }
+
+    let step = (right - left) / CGFloat(points.count - 1)
+    let path = CGMutablePath()
+    for (i, y) in points.enumerated() {
+        let p = CGPoint(x: left + step * CGFloat(i), y: y)
+        if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+    }
+    withGlow(ctx, color: neonRed, blur: 26) {
+        ctx.addPath(path)
+        ctx.setStrokeColor(neonRed.cgColor)
+        ctx.setLineWidth(10)
+        ctx.setLineCap(.round)
+        ctx.setLineJoin(.round)
+        ctx.strokePath()
+    }
+    withGlow(ctx, color: neonCyan, blur: 20) {
+        ctx.setFillColor(neonCyan.cgColor)
+        let last = CGPoint(x: right, y: points.last!)
+        ctx.fillEllipse(in: CGRect(x: last.x - 16, y: last.y - 16, width: 32, height: 32))
+    }
+}
+
 /// アプリで連続正解を表す稲妻マーク / デイリーの連続日数を表す炎マーク
 func drawSymbol(_ ctx: CGContext, name: String, center: CGPoint, height: CGFloat) {
     guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
@@ -247,6 +294,9 @@ func render(_ leaderboard: LeaderboardSpec, _ locale: LocaleSpec, to url: URL) t
     case .dailyCalendar:
         drawDailyCalendar(ctx)
         drawSymbol(ctx, name: "flame.fill", center: CGPoint(x: size / 2, y: 735), height: 230)
+    case .survivalAssets:
+        drawSurvivalAssets(ctx)
+        drawSymbol(ctx, name: "yensign.circle.fill", center: CGPoint(x: 810, y: 740), height: 220)
     }
 
     // 表示時に角が丸く切られても欠けないよう、文字は中央 約80% の幅に収める

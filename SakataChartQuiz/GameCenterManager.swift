@@ -12,6 +12,8 @@ final class GameCenterManager: ObservableObject {
         static let bestStreak = "sakatadojo.leaderboard.bestStreak"
         /// デイリーチャレンジの最長連続日数
         static let dailyBestStreak = "sakatadojo.leaderboard.dailyBestStreak"
+        /// サバイバルの最高資産（円）
+        static let survivalBestAssets = "sakatadojo.leaderboard.survivalBestAssets"
     }
 
     @Published private(set) var isAuthenticated = false

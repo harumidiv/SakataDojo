@@ -191,6 +191,7 @@ struct ContentView: View {
     @AppStorage("lastReviewRequestVersion") private var lastReviewRequestVersion = ""
     @AppStorage("patternIDMigrationVersion") private var patternIDMigrationVersion = 0
     @AppStorage("studySortOrder") private var studySortOrder: StudySortOrder = .direction
+    @AppStorage(SurvivalGame.bestAssetsKey) private var survivalBestAssets: Double = 0
 
     // デイリーチャレンジ
     @State private var isDailyChallenge = false
@@ -276,6 +277,7 @@ struct ContentView: View {
         gameCenter.authenticate()
         gameCenter.submit(allTimeBestStreak, to: GameCenterManager.Leaderboard.bestStreak)
         gameCenter.submit(dailyBestStreak, to: GameCenterManager.Leaderboard.dailyBestStreak)
+        gameCenter.submit(Int(survivalBestAssets.rounded()), to: GameCenterManager.Leaderboard.survivalBestAssets)
     }
 
     /// パターンIDを改名したので、保存済みの苦手記録を新しいIDへ一度だけ付け替える
@@ -430,6 +432,9 @@ struct ContentView: View {
         }
         .onChange(of: dailyBestStreak) { _, newValue in
             gameCenter.submit(newValue, to: GameCenterManager.Leaderboard.dailyBestStreak)
+        }
+        .onChange(of: survivalBestAssets) { _, newValue in
+            gameCenter.submit(Int(newValue.rounded()), to: GameCenterManager.Leaderboard.survivalBestAssets)
         }
     }
 
