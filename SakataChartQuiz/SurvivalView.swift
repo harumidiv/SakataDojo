@@ -20,7 +20,7 @@ enum SurvivalSignalDisplay: String, CaseIterable, Identifiable {
     }
 }
 
-/// サバイバルタブ。過去の実チャートを1日ずつ進めながら仮想売買し、資金を減らさずに何ステージ生き残れるかを競う。
+/// サバイバルタブ。過去の実チャートを1日ずつ進めながら仮想売買し、最高資産を競う。
 struct SurvivalView: View {
     /// ランキングを表示できたら true（Game Center 未サインインなら false）
     let onShowLeaderboards: () -> Bool
@@ -33,7 +33,6 @@ struct SurvivalView: View {
     @AppStorage("survivalSignalDisplay") private var signalDisplay: SurvivalSignalDisplay = .hint
     /// 「出現だけ知らせる」で「答えを見る」を押した日。日付が進めば自然に隠れる
     @State private var revealedDay: Int?
-    @AppStorage(SurvivalGame.bestStageKey) private var bestStage = 0
     @AppStorage(SurvivalGame.bestAssetsKey) private var bestAssets: Double = 0
 
     var body: some View {
@@ -110,9 +109,9 @@ struct SurvivalView: View {
                 }
             } message: {
                 if let run = game.run, run.shares > 0 {
-                    Text("持ち株（\(run.shares)株）は今日の終値で決済されます。別の銘柄で、このステージの\(SurvivalRules.stageDays)営業日をやり直します。")
+                    Text("持ち株（\(run.shares)株）は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
                 } else {
-                    Text("別の銘柄で、このステージの\(SurvivalRules.stageDays)営業日をやり直します。")
+                    Text("別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
                 }
             }
             .confirmationDialog("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsRestartConfirmation, titleVisibility: .visible) {
@@ -121,7 +120,7 @@ struct SurvivalView: View {
                     game.restartRun()
                 }
             } message: {
-                Text("今のゲームは終了し、ステージ1からやり直します。最高記録は残ります。")
+                Text("今のゲームは終了し、初期資金からやり直します。最高資産の記録は残ります。")
             }
         }
         .task { await game.loadIfNeeded() }
@@ -144,7 +143,7 @@ struct SurvivalView: View {
                         .accessibilityHidden(true)
                     Text("実チャートで仮想トレード")
                         .font(.title2.bold())
-                    Text("過去の日本株チャートを1日ずつ進めながら売買します。銘柄名と日付は、ステージが終わるまで隠されています。")
+                    Text("過去の日本株チャートを1日ずつ進めながら売買します。銘柄名と日付は、その銘柄の取引が終わるまで隠されています。")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -152,7 +151,7 @@ struct SurvivalView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     ruleRow("yensign.circle", "初期資金 \(Self.yen(SurvivalRules.initialCash))でスタート")
-                    ruleRow("calendar", "1ステージ \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済")
+                    ruleRow("calendar", "1銘柄 \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済し、次の銘柄へ")
                     ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
                     ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（パターン名を出すかはメニューで選べます）")
                     ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
@@ -162,11 +161,8 @@ struct SurvivalView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
 
-                if bestStage > 0 || bestAssets > 0 {
-                    HStack {
-                        recordTile(title: "最高到達", value: "\(bestStage)ステージ")
-                        recordTile(title: "最高資産", value: Self.yen(bestAssets))
-                    }
+                if bestAssets > 0 {
+                    recordTile(title: "最高資産", value: Self.yen(bestAssets))
                 }
 
                 Button {
@@ -308,17 +304,14 @@ struct SurvivalView: View {
         let change = assets - run.stageStartAssets
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("ステージ \(run.stage)")
-                    .font(.headline)
                 Text("残り\(run.remainingDays)営業日")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.headline.monospacedDigit())
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Self.yen(assets))
                     .font(.title3.bold().monospacedDigit())
-                Text("このステージ \(Self.signedYen(change))")
+                Text("この銘柄 \(Self.signedYen(change))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Self.changeColor(change))
             }
@@ -556,7 +549,7 @@ private struct GameOverGauge: View {
     }
 }
 
-/// ステージ終了画面。銘柄名と期間を明かし、損益と出ていたサインを振り返る。
+/// 1銘柄の取引終了画面。銘柄名と期間を明かし、損益と出ていたサインを振り返る。
 private struct SurvivalStageResultView: View {
     let run: SurvivalRun
     let stock: SurvivalMarket.Stock
@@ -573,7 +566,7 @@ private struct SurvivalStageResultView: View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(spacing: 6) {
-                    Text(run.isGameOver ? "ゲームオーバー" : "ステージ \(run.stage) クリア")
+                    Text(run.isGameOver ? "ゲームオーバー" : "取引終了")
                         .font(.title.bold())
                         .foregroundStyle(run.isGameOver ? .red : .primary)
                     Text(SurvivalView.signedYen(change))
@@ -658,8 +651,6 @@ private struct SurvivalStageResultView: View {
             Group {
                 if run.isGameOver {
                     VStack(spacing: 4) {
-                        Text("\(run.stagesCleared)ステージ生き残りました")
-                            .font(.subheadline)
                         Button(action: onRestart) {
                             Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
                                 .font(.headline)
@@ -669,7 +660,7 @@ private struct SurvivalStageResultView: View {
                     }
                 } else {
                     Button(action: onNext) {
-                        Label("次のステージへ", systemImage: "arrow.right")
+                        Label("次の銘柄へ", systemImage: "arrow.right")
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }

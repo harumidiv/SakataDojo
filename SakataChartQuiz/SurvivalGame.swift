@@ -28,7 +28,7 @@ struct SurvivalRun: Codable {
     var cash: Double = SurvivalRules.initialCash
     var shares = 0
     var averageCost: Double = 0
-    /// 現在のステージ（1始まり）
+    /// 何銘柄目か（1始まり）。画面には出していない
     var stage = 1
     var ticker: String
     /// 遊んでいる銘柄の足の本数。データを作り直して変わっていたら、保存したゲームは使えない
@@ -45,7 +45,6 @@ struct SurvivalRun: Codable {
 
     var stageEnd: Int { stageStart + SurvivalRules.stageDays }
     var remainingDays: Int { stageEnd - day }
-    var stagesCleared: Int { isGameOver ? stage - 1 : (isStageFinished ? stage : stage - 1) }
 }
 
 enum SurvivalEvent: Codable, Hashable {
@@ -76,10 +75,8 @@ final class SurvivalGame {
     }
 
     private static let runKey = "survivalRunData"
-    static let bestStageKey = "survivalBestStage"
     static let bestAssetsKey = "survivalBestAssets"
 
-    var bestStage: Int { UserDefaults.standard.integer(forKey: Self.bestStageKey) }
     var bestAssets: Double { UserDefaults.standard.double(forKey: Self.bestAssetsKey) }
 
     var stock: SurvivalMarket.Stock? {
@@ -237,9 +234,7 @@ final class SurvivalGame {
     }
 
     private func recordBest(_ run: SurvivalRun) {
-        let defaults = UserDefaults.standard
-        defaults.set(max(bestStage, run.stagesCleared), forKey: Self.bestStageKey)
-        defaults.set(max(bestAssets, run.cash), forKey: Self.bestAssetsKey)
+        UserDefaults.standard.set(max(bestAssets, run.cash), forKey: Self.bestAssetsKey)
     }
 
     private func save() {
