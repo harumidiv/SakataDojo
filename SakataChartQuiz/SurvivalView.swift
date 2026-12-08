@@ -14,6 +14,9 @@ struct SurvivalView: View {
     @State private var showsSkipConfirmation = false
     /// 「答えを見る」の広告を表示中（二重に押せないようにする）
     @State private var isPresentingRewardedAd = false
+    /// 起動直後はタイトル（今の資産・最高資産・ランキング）を見せ、「続きから」でゲームに戻る
+    @State private var showsTitle = true
+    @State private var showsTitleRestartConfirmation = false
     @AppStorage(SurvivalGame.bestAssetsKey) private var bestAssets: Double = 0
 
     var body: some View {
@@ -29,7 +32,7 @@ struct SurvivalView: View {
                         description: Text("survival_market.bin がアプリに含まれているか確認してください。")
                     )
                 case .loaded:
-                    if let run = game.run, let stock = game.stock {
+                    if !showsTitle, let run = game.run, let stock = game.stock {
                         if run.isStageFinished {
                             SurvivalStageResultView(
                                 run: run,
@@ -55,18 +58,25 @@ struct SurvivalView: View {
             .navigationTitle("サバイバル")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let run = game.run, !run.isStageFinished {
+                if !showsTitle, let run = game.run {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button {
-                                showsSkipConfirmation = true
+                                showsTitle = true
                             } label: {
-                                Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
+                                Label("タイトルに戻る", systemImage: "house")
                             }
-                            Button(role: .destructive) {
-                                showsRestartConfirmation = true
-                            } label: {
-                                Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
+                            if !run.isStageFinished {
+                                Button {
+                                    showsSkipConfirmation = true
+                                } label: {
+                                    Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
+                                }
+                                Button(role: .destructive) {
+                                    showsRestartConfirmation = true
+                                } label: {
+                                    Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
+                                }
                             }
                         } label: {
                             Image(systemName: "ellipsis.circle")
@@ -91,6 +101,7 @@ struct SurvivalView: View {
                 Button("再スタート", role: .destructive) {
                     lots = 1
                     game.restartRun()
+                    showsTitle = false
                 }
             } message: {
                 Text("今のゲームは終了し、初期資金からやり直します。最高資産の記録は残ります。")
@@ -120,6 +131,10 @@ struct SurvivalView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                }
+
+                if let run = game.run, game.stock != nil {
+                    currentGameCard(run)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -153,21 +168,92 @@ struct SurvivalView: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                lots = 1
-                game.startNewRun()
-            } label: {
-                Label("サバイバルを始める", systemImage: "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            Group {
+                if game.run != nil {
+                    VStack(spacing: 8) {
+                        Button {
+                            showsTitle = false
+                        } label: {
+                            Label("続きから", systemImage: "play.fill")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                        Button {
+                            showsTitleRestartConfirmation = true
+                        } label: {
+                            Text("\(Self.yen(SurvivalRules.initialCash))から再スタート")
+                                .font(.subheadline)
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                        }
+                        .buttonStyle(.bordered)
+                        .confirmationDialog("\(Self.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsTitleRestartConfirmation, titleVisibility: .visible) {
+                            Button("再スタート", role: .destructive) {
+                                lots = 1
+                                game.restartRun()
+                                showsTitle = false
+                            }
+                        } message: {
+                            Text("今のゲームは終了し、初期資金からやり直します。最高資産の記録は残ります。")
+                        }
+                    }
+                } else {
+                    Button {
+                        lots = 1
+                        game.startNewRun()
+                        showsTitle = false
+                    } label: {
+                        Label("サバイバルを始める", systemImage: "play.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
             }
-            .buttonStyle(.borderedProminent)
             .frame(maxWidth: 600)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
+            .background(.bar)
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
+    }
+
+    /// タイトルに出す、進行中のゲームの状況
+    private func currentGameCard(_ run: SurvivalRun) -> some View {
+        let assets = game.totalAssets(of: run)
+        let change = assets - SurvivalRules.initialCash
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("プレイ中のゲーム")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline) {
+                Text(Self.yen(assets))
+                    .font(.title2.bold().monospacedDigit())
+                Spacer()
+                Text("初期資金から \(Self.signedYen(change))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Self.changeColor(change))
+            }
+            Group {
+                if run.isGameOver {
+                    Text("ゲームオーバー")
+                        .foregroundStyle(.red)
+                } else if run.isStageFinished {
+                    Text("取引終了。次の銘柄へ進めます")
+                } else if run.shares > 0 {
+                    Text("残り\(run.remainingDays)営業日・\(run.shares)株保有")
+                } else {
+                    Text("残り\(run.remainingDays)営業日")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.12)))
     }
 
     private func ruleRow(_ systemImage: String, _ text: LocalizedStringKey) -> some View {
