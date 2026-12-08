@@ -60,7 +60,8 @@ struct SurvivalView: View {
                                     game.nextStage()
                                 },
                                 onRestart: {
-                                    game.abandonRun()
+                                    lots = 1
+                                    game.restartRun()
                                 }
                             )
                         } else {
@@ -653,7 +654,7 @@ private struct SurvivalStageResultView: View {
                         Text("\(run.stagesCleared)ステージ生き残りました")
                             .font(.subheadline)
                         Button(action: onRestart) {
-                            Label("タイトルへ戻る", systemImage: "arrow.counterclockwise")
+                            Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }

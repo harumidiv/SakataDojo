@@ -117,11 +117,6 @@ final class SurvivalGame {
         startNewRun()
     }
 
-    func abandonRun() {
-        if let run { recordBest(run) }
-        run = nil
-    }
-
     func nextStage() {
         guard let market, let current = run, current.isStageFinished, !current.isGameOver else { return }
         guard var next = makeStage(in: market, cash: current.cash, excluding: current.ticker) else {
