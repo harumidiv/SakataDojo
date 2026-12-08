@@ -40,6 +40,9 @@ struct SurvivalRun: Codable {
     var trades: [SurvivalTrade] = []
     var isStageFinished = false
     var isGameOver = false
+    /// 広告を見てサインの答え（パターン名）を解放したか。銘柄が変わると新しい SurvivalRun になるので自然に戻る
+    /// （このプロパティが無い保存データも読めるよう Optional にしている）
+    var answersUnlocked: Bool?
     /// 直前の操作の結果（「100株を1,234円で買いました」など）
     var lastEvent: SurvivalEvent?
 
@@ -125,6 +128,13 @@ final class SurvivalGame {
         }
         next.stage = current.stage + 1
         run = next
+    }
+
+    /// この銘柄の取引が終わるまで、サインのパターン名を見られるようにする
+    func unlockAnswers() {
+        guard var run, !run.isStageFinished else { return }
+        run.answersUnlocked = true
+        self.run = run
     }
 
     /// ステージの途中で銘柄を変える。持ち株はその日の終値で決済し、

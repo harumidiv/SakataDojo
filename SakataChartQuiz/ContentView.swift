@@ -158,6 +158,7 @@ struct ContentView: View {
     @ObservedObject private var adRemoval: AdRemovalSubscription
     @StateObject private var adConsentManager: AdConsentManager
     @StateObject private var interstitialAdManager: InterstitialAdManager
+    @StateObject private var rewardedAdManager: RewardedAdManager
     @StateObject private var studyNativeAds: StudyNativeAdManager
     @StateObject private var gameCenter = GameCenterManager()
     @State private var allPatterns: [QuizPattern] = []
@@ -209,6 +210,7 @@ struct ContentView: View {
         self.adRemoval = adRemoval
         _adConsentManager = StateObject(wrappedValue: AdConsentManager(adRemoval: adRemoval))
         _interstitialAdManager = StateObject(wrappedValue: InterstitialAdManager(adRemoval: adRemoval))
+        _rewardedAdManager = StateObject(wrappedValue: RewardedAdManager(adRemoval: adRemoval))
         _studyNativeAds = StateObject(wrappedValue: StudyNativeAdManager(adRemoval: adRemoval))
     }
 
@@ -403,16 +405,19 @@ struct ContentView: View {
                 Task { await adConsentManager.gatherConsentIfNeeded() }
                 if adConsentManager.canRequestAds {
                     interstitialAdManager.loadAd()
+                    rewardedAdManager.loadAd()
                     studyNativeAds.loadAdsIfNeeded()
                 }
             } else {
                 interstitialAdManager.discardCachedAd()
+                rewardedAdManager.discardCachedAd()
                 studyNativeAds.discardAds()
             }
         }
         .onChange(of: adConsentManager.canRequestAds) { _, canRequestAds in
             if canRequestAds {
                 interstitialAdManager.loadAd()
+                rewardedAdManager.loadAd()
                 studyNativeAds.loadAdsIfNeeded()
             }
         }
@@ -514,7 +519,10 @@ struct ContentView: View {
                 .tabItem { Label("図鑑", systemImage: "books.vertical.fill") }
                 .tag(AppTab.study)
 
-            SurvivalView(onShowLeaderboards: { gameCenter.showLeaderboards() })
+            SurvivalView(
+                onShowLeaderboards: { gameCenter.showLeaderboards() },
+                rewardedAds: rewardedAdManager
+            )
                 .tabItem { Label("サバイバル", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(AppTab.survival)
 

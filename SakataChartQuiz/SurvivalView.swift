@@ -1,38 +1,19 @@
 import SwiftUI
 
-/// プレイ中に酒田五法のサインをどこまで見せるか
-enum SurvivalSignalDisplay: String, CaseIterable, Identifiable {
-    /// パターン名と上昇/下落まで表示する
-    case name
-    /// 「何かのサインが出た」ことだけ知らせる（名前と向きは自分で考える。「答えを見る」で確認できる）
-    case hint
-    /// 何も表示しない
-    case hidden
-
-    var id: Self { self }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .name: return "パターン名まで表示"
-        case .hint: return "出現だけ知らせる"
-        case .hidden: return "表示しない"
-        }
-    }
-}
-
 /// サバイバルタブ。過去の実チャートを1日ずつ進めながら仮想売買し、最高資産を競う。
 struct SurvivalView: View {
     /// ランキングを表示できたら true（Game Center 未サインインなら false）
     let onShowLeaderboards: () -> Bool
+    /// サインの答え（パターン名）を見るときのリワード広告
+    @ObservedObject var rewardedAds: RewardedAdManager
 
     @State private var game = SurvivalGame()
     @State private var showsGameCenterSignInHelp = false
     @State private var lots = 1
     @State private var showsRestartConfirmation = false
     @State private var showsSkipConfirmation = false
-    @AppStorage("survivalSignalDisplay") private var signalDisplay: SurvivalSignalDisplay = .hint
-    /// 「出現だけ知らせる」で「答えを見る」を押した日。日付が進めば自然に隠れる
-    @State private var revealedDay: Int?
+    /// 「答えを見る」の広告を表示中（二重に押せないようにする）
+    @State private var isPresentingRewardedAd = false
     @AppStorage(SurvivalGame.bestAssetsKey) private var bestAssets: Double = 0
 
     var body: some View {
@@ -77,14 +58,6 @@ struct SurvivalView: View {
                 if let run = game.run, !run.isStageFinished {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            Picker(selection: $signalDisplay) {
-                                ForEach(SurvivalSignalDisplay.allCases) { option in
-                                    Text(option.title).tag(option)
-                                }
-                            } label: {
-                                Label("サインの表示", systemImage: "lightbulb")
-                            }
-                            .pickerStyle(.menu)
                             Button {
                                 showsSkipConfirmation = true
                             } label: {
@@ -153,7 +126,7 @@ struct SurvivalView: View {
                     ruleRow("yensign.circle", "初期資金 \(Self.yen(SurvivalRules.initialCash))でスタート")
                     ruleRow("calendar", "1銘柄 \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済し、次の銘柄へ")
                     ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
-                    ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（パターン名を出すかはメニューで選べます）")
+                    ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（どのパターンかは自分で考えるか、答えを見て確認）")
                     ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
                     ruleRow("heart.slash", "総資産が\(Self.yen(SurvivalRules.gameOverLine))を下回るとゲームオーバー")
                 }
@@ -249,29 +222,19 @@ struct SurvivalView: View {
 
                     SurvivalMarkerStrip(
                         window: window,
-                        signals: signalDisplay == .hidden ? [] : stock.signals(in: window),
+                        signals: stock.signals(in: window),
                         market: game.market!,
                         trades: run.trades,
-                        revealsDirection: signalDisplay == .name
+                        revealsDirection: run.answersUnlocked == true
                     )
                     .frame(height: 16)
 
                     if !todaySignals.isEmpty {
-                        switch signalDisplay {
-                        case .name:
+                        // 広告を1回見たら、この銘柄の取引が終わるまでパターン名を出す
+                        if run.answersUnlocked == true {
                             signalChips(todaySignals)
-                        case .hint:
-                            // 「答えを見る」の前後で高さが変わって下のカードが動かないようにする
-                            Group {
-                                if revealedDay == run.day {
-                                    signalChips(todaySignals)
-                                } else {
-                                    signalHint(day: run.day)
-                                }
-                            }
-                            .frame(minHeight: 34, alignment: .leading)
-                        case .hidden:
-                            EmptyView()
+                        } else {
+                            signalHint
                         }
                     }
                 }
@@ -340,15 +303,33 @@ struct SurvivalView: View {
         }
     }
 
-    private func signalHint(day: Int) -> some View {
-        HStack {
+    private var signalHint: some View {
+        VStack(alignment: .leading, spacing: 6) {
             Label("酒田五法のサインが出現！", systemImage: "lightbulb.fill")
                 .font(.subheadline.bold())
                 .foregroundStyle(.orange)
-            Spacer()
-            Button("答えを見る") { revealedDay = day }
+            HStack(spacing: 8) {
+                Button {
+                    isPresentingRewardedAd = true
+                    rewardedAds.present { earned in
+                        isPresentingRewardedAd = false
+                        if earned { game.unlockAnswers() }
+                    }
+                } label: {
+                    if rewardedAds.requiresAd {
+                        Label("広告を見て答えを見る", systemImage: "play.rectangle.fill")
+                    } else {
+                        Text("答えを見る")
+                    }
+                }
                 .font(.caption)
                 .buttonStyle(.bordered)
+                .disabled(isPresentingRewardedAd)
+
+                Text("この銘柄の取引が終わるまで見放題")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
