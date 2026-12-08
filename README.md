@@ -55,3 +55,11 @@ python generate_quiz.py --only 三尊 逆三尊   # 指定したパターンだ�
 ```
 
 パターンごとのJSONが `SakataChartQuiz/patterns/` に書き出されます。パターンを追加・改名したときは、`PatternCatalog.swift`（一覧・分類・旧IDの移行）、`PatternLocalization.swift`、`IdealPatterns.swift` も合わせて更新してください。
+
+## サバイバルモードのデータ生成
+
+`generate_survival.py` で、流動性の高い300銘柄の約10年分の日足と、酒田五法のサイン出現日を `SakataChartQuiz/survival_market.bin`（約8MB、圧縮バイナリ）に書き出します。パターン検出は `generate_quiz.py` の関数を使います。
+
+```bash
+python generate_survival.py
+```
