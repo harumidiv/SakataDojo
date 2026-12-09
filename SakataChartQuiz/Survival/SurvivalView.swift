@@ -17,7 +17,6 @@ struct SurvivalView: View {
     @State var game = SurvivalGame()
     @State var showsGameCenterSignInHelp = false
     @State var lots = 1
-    @State var showsRestartConfirmation = false
     @State var showsSkipConfirmation = false
     /// 「答えを見る」の広告を表示中（二重に押せないようにする）
     @State var isPresentingRewardedAd = false
@@ -120,22 +119,13 @@ struct SurvivalView: View {
                     }
                 }
                 if !showsTitle, let run = game.run, !run.isStageFinished {
+                    // 再スタートはタイトル画面からできるので、ゲーム中は銘柄の変更だけを置く
                     ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                                Button {
-                                    showsSkipConfirmation = true
-                                } label: {
-                                    Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
-                                }
-                                Button(role: .destructive) {
-                                    showsRestartConfirmation = true
-                                } label: {
-                                    Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
-                                }
+                        Button {
+                            showsSkipConfirmation = true
                         } label: {
-                            Image(systemName: "ellipsis.circle")
+                            Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
                         }
-                        .accessibilityLabel("メニュー")
                     }
                 }
             }
@@ -153,17 +143,6 @@ struct SurvivalView: View {
                 } else {
                     Text("別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
                 }
-            }
-            // 吹き出しではなく、画面中央のダイアログで確認する
-            .alert("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsRestartConfirmation) {
-                Button("キャンセル", role: .cancel) {}
-                Button("再スタート", role: .destructive) {
-                    lots = 1
-                    game.restartRun()
-                    showsTitle = false
-                }
-            } message: {
-                Text(Self.restartWarning)
             }
         }
         .task { await game.loadIfNeeded() }

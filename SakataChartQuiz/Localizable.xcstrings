@@ -7382,6 +7382,7 @@
       }
     },
     "メニュー" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9158,7 +9159,36 @@
         }
       }
     },
+    "合わない銘柄は、プレイ中に右上のボタンからいつでも変えられます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "You can switch stocks anytime during play with the button in the top-right corner."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "게임 중 오른쪽 위 버튼으로 언제든 종목을 바꿀 수 있습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bạn có thể đổi mã bất cứ lúc nào khi đang chơi bằng nút ở góc trên bên phải."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "遊戲中可隨時點右上角的按鈕更換股票。"
+          }
+        }
+      }
+    },
     "合わない銘柄はメニューからいつでも変えられます" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

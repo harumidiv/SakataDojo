@@ -32,7 +32,7 @@ extension SurvivalView {
                         ruleRow("calendar", "1銘柄 \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済し、次の銘柄へ")
                         ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
                         ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（どのパターンかは自分で考えるか、答えを見て確認）")
-                        ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
+                        ruleRow("arrow.triangle.2.circlepath", "合わない銘柄は、プレイ中に右上のボタンからいつでも変えられます")
                         if marginUnlocked {
                             ruleRow("lock.open", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）が使えます")
                         } else {
