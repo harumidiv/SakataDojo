@@ -54,7 +54,7 @@ python generate_quiz.py                      # 全パターンを生成
 python generate_quiz.py --only 三尊 逆三尊   # 指定したパターンだけ生成（他のJSONは変更しない）
 ```
 
-パターンごとのJSONが `SakataChartQuiz/patterns/` に書き出されます。パターンを追加・改名したときは、`PatternCatalog.swift`（一覧・分類・旧IDの移行）、`PatternLocalization.swift`、`IdealPatterns.swift` も合わせて更新してください。
+パターンごとのJSONが `SakataChartQuiz/patterns/` に書き出されます。パターンを追加・改名したときは、`SakataChartQuiz/Shared/Patterns/` の `PatternCatalog.swift`（一覧・分類・旧IDの移行）、`PatternLocalization.swift`、`IdealPatterns.swift` も合わせて更新してください。
 
 ## サバイバルモードのデータ生成
 

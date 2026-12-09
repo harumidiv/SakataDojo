@@ -13,7 +13,7 @@ BUILD_DIR=${TMPDIR:-/tmp}/sakata_promo_video
 mkdir -p "$BUILD_DIR"
 swiftc -O -o "$BUILD_DIR/render_promo" \
   "$ROOT/AppStoreScreenshots/PromoVideo/main.swift" \
-  "$ROOT/SakataChartQuiz/Models.swift" \
-  "$ROOT/SakataChartQuiz/IdealPatterns.swift"
+  "$ROOT/SakataChartQuiz/Shared/Patterns/Models.swift" \
+  "$ROOT/SakataChartQuiz/Shared/Patterns/IdealPatterns.swift"
 cd "$ROOT"
 "$BUILD_DIR/render_promo" "$@"
