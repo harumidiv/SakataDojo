@@ -141,7 +141,8 @@ struct SurvivalView: View {
             .alert("銘柄を変えますか？", isPresented: $showsSkipConfirmation) {
                 Button("キャンセル", role: .cancel) {}
                 Button("銘柄を変える") {
-                    changeStock(count: 2) { game.skipStock() }
+                    // 確認ダイアログが閉じきってから広告を出す（閉じる途中だと表示に失敗する）
+                    changeStock(count: 2, adDelay: 0.5) { game.skipStock() }
                 }
             } message: {
                 if let run = game.run, run.marginShares != 0 {
@@ -211,12 +212,18 @@ struct SurvivalView: View {
     /// 銘柄を変える（取引終了後の「次の銘柄へ」は1、途中の「銘柄を変える」は2として数える）。
     /// 先に銘柄を変えて保存してから、数が3の倍数をまたいだらインタースティシャル広告を出す。
     /// 2ずつ増えると3の倍数ちょうどを飛ばすことがあるので、「ちょうど3の倍数」ではなく「またいだか」で見る
-    func changeStock(count: Int, _ change: () -> Void) {
+    func changeStock(count: Int, adDelay: TimeInterval = 0, _ change: () -> Bool) {
         lots = 1
-        change()
+        // 銘柄が変わらなかった（買える銘柄が無くゲームオーバーになった・今の銘柄のまま）ときは数えない
+        guard change() else { return }
         let before = stockChangeCount
         stockChangeCount += count
-        if stockChangeCount / 3 > before / 3 {
+        guard stockChangeCount / 3 > before / 3 else { return }
+        if adDelay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + adDelay) {
+                interstitialAds.present {}
+            }
+        } else {
             interstitialAds.present {}
         }
     }

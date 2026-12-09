@@ -203,18 +203,23 @@ final class SurvivalGame {
         startNewRun(afterGameOver: afterGameOver)
     }
 
-    func nextStage() {
-        guard let market, let current = run, current.isStageFinished, !current.isGameOver else { return }
+    /// 次の銘柄へ進む。新しい銘柄が始まったら true を返す
+    @discardableResult
+    func nextStage() -> Bool {
+        guard let market, let current = run, current.isStageFinished, !current.isGameOver else { return false }
+        // 100株買える銘柄が1つも無いときは、それ以上続けられないのでゲームオーバーにする
         guard var next = makeStage(in: market, cash: current.cash, excluding: current.ticker) else {
             var over = current
             over.isGameOver = true
             run = over
             recordBest(over)
-            return
+            return false
         }
         next.stage = current.stage + 1
         next.pastDays = current.totalDays
+        next.startedAfterGameOver = current.startedAfterGameOver
         run = next
+        return true
     }
 
     /// この銘柄の取引が終わるまで、サインのパターン名を見られるようにする
@@ -226,11 +231,13 @@ final class SurvivalGame {
 
     /// ステージの途中で銘柄を変える。持ち株はその日の終値で決済し、
     /// 同じステージ番号のまま新しい銘柄で \(SurvivalRules.stageDays) 営業日をやり直す
-    func skipStock() {
-        guard let market, let current = run, let stock, !current.isStageFinished else { return }
+    /// 新しい銘柄が始まったら true を返す（買える銘柄が無ければ今の銘柄のまま false）
+    @discardableResult
+    func skipStock() -> Bool {
+        guard let market, let current = run, let stock, !current.isStageFinished else { return false }
         let close = stock.close(at: current.day)
         let cashAfterSettle = current.equity(at: close)
-        guard var next = makeStage(in: market, cash: cashAfterSettle, excluding: current.ticker) else { return }
+        guard var next = makeStage(in: market, cash: cashAfterSettle, excluding: current.ticker) else { return false }
         let hasPosition = current.shares > 0 || current.marginShares != 0
         let profit = hasPosition
             ? (close - current.averageCost) * Double(current.shares) + current.marginProfit(at: close)
@@ -244,8 +251,10 @@ final class SurvivalGame {
         }
         next.stage = current.stage
         next.pastDays = current.totalDays
+        next.startedAfterGameOver = current.startedAfterGameOver
         next.lastEvent = .skipped(name: stock.name, ticker: stock.ticker, settledProfit: profit)
         run = next
+        return true
     }
 
     /// 売買（または様子見）して1営業日進める。注文は翌営業日の始値で約定する。
@@ -411,15 +420,16 @@ final class SurvivalGame {
         }
     }
 
-    /// 100株買える銘柄・期間をランダムに選ぶ
+    /// 100株買える銘柄・期間をランダムに選ぶ。買える開始日が1つでもある銘柄があれば必ず選べる
+    /// （資金が少ないと、ランダムに何回か選ぶだけでは買える銘柄に当たらないことがあるため）
     private func makeStage(in market: SurvivalMarket, cash: Double, excluding ticker: String? = nil) -> SurvivalRun? {
         let minStart = SurvivalRules.historyCount - 1
-        for _ in 0..<200 {
-            guard let stock = market.stocks.randomElement(), stock.ticker != ticker else { continue }
+        let maxLotPrice = cash / Double(SurvivalRules.lotSize)
+        for stock in market.stocks.shuffled() where stock.ticker != ticker {
             let maxStart = stock.count - SurvivalRules.stageDays - 1
             guard maxStart > minStart else { continue }
-            let start = Int.random(in: minStart...maxStart)
-            guard stock.close(at: start) * Double(SurvivalRules.lotSize) <= cash else { continue }
+            let affordable = (minStart...maxStart).filter { stock.close(at: $0) <= maxLotPrice }
+            guard let start = affordable.randomElement() else { continue }
             var run = SurvivalRun(ticker: stock.ticker, candleCount: stock.count, stageStart: start, day: start)
             run.cash = cash
             run.stageStartAssets = cash
