@@ -29,6 +29,7 @@ struct SurvivalView: View {
     @AppStorage(SurvivalGame.marginUnlockedKey) var marginUnlocked = false
     @State var showsTitleRestartConfirmation = false
     @AppStorage(SurvivalGame.bestAssetsKey) var bestAssets: Double = 0
+    @AppStorage(SurvivalGame.bestAssetsDaysKey) var bestAssetsDays = 0
 
     init(
         onShowLeaderboards: @escaping () -> Bool,
@@ -58,6 +59,7 @@ struct SurvivalView: View {
         _tradeMode = State(initialValue: tradeMode)
         _marginUnlocked = AppStorage(wrappedValue: false, SurvivalGame.marginUnlockedKey, store: store)
         _bestAssets = AppStorage(wrappedValue: 0, SurvivalGame.bestAssetsKey, store: store)
+        _bestAssetsDays = AppStorage(wrappedValue: 0, SurvivalGame.bestAssetsDaysKey, store: store)
     }
 #endif
 

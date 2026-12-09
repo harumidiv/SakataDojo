@@ -81,6 +81,12 @@ struct SurvivalRun: Codable {
         return max(0, limit - abs(marginShares))
     }
 
+    /// これまでの銘柄で進めた営業日数の合計（このプロパティが無い保存データも読めるよう Optional）
+    var pastDays: Int?
+
+    /// このゲームを始めてから進めた営業日数の合計（今の銘柄の分も含む）
+    var totalDays: Int { (pastDays ?? 0) + (day - stageStart) }
+
     var stageEnd: Int { stageStart + SurvivalRules.stageDays }
     var remainingDays: Int { stageEnd - day }
 }
@@ -123,6 +129,8 @@ final class SurvivalGame {
     /// 信用取引を解放したか（リワード広告を1回見たら以降ずっと使える）
     static let marginUnlockedKey = "survivalMarginUnlocked"
     static let bestAssetsKey = "survivalBestAssets"
+    /// 最高資産に届くまでに進めた通算の営業日数
+    static let bestAssetsDaysKey = "survivalBestAssetsDays"
 
     var bestAssets: Double { UserDefaults.standard.double(forKey: Self.bestAssetsKey) }
 
@@ -175,7 +183,7 @@ final class SurvivalGame {
     /// 今のゲームを終えて、すぐに初期資金から新しいゲームを始める（それまでの記録は残す）
     func restartRun() {
         // 途中でやめるときは、持ち株・信用建玉を今日の終値で評価した総資産を記録する
-        if let run { recordBest(assets: totalAssets(of: run)) }
+        if let run { recordBest(assets: totalAssets(of: run), days: run.totalDays) }
         run = nil
         startNewRun()
     }
@@ -190,6 +198,7 @@ final class SurvivalGame {
             return
         }
         next.stage = current.stage + 1
+        next.pastDays = current.totalDays
         run = next
     }
 
@@ -212,6 +221,7 @@ final class SurvivalGame {
             ? (close - current.averageCost) * Double(current.shares) + current.marginProfit(at: close)
             : nil
         next.stage = current.stage
+        next.pastDays = current.totalDays
         next.lastEvent = .skipped(name: stock.name, ticker: stock.ticker, settledProfit: profit)
         run = next
     }
@@ -370,12 +380,15 @@ final class SurvivalGame {
 
     /// 決済が終わった（取引終了・ゲームオーバー）ゲームの資産を記録する
     private func recordBest(_ run: SurvivalRun) {
-        recordBest(assets: run.cash)
+        recordBest(assets: run.cash, days: run.totalDays)
     }
 
-    private func recordBest(assets: Double) {
-        guard persists else { return }
-        UserDefaults.standard.set(max(bestAssets, assets), forKey: Self.bestAssetsKey)
+    /// 最高資産を更新したときだけ、その資産と、そこまでにかかった通算の営業日数を残す
+    private func recordBest(assets: Double, days: Int) {
+        guard persists, assets > bestAssets else { return }
+        let defaults = UserDefaults.standard
+        defaults.set(assets, forKey: Self.bestAssetsKey)
+        defaults.set(days, forKey: Self.bestAssetsDaysKey)
     }
 
     private func save() {

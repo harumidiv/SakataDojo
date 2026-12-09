@@ -12054,6 +12054,7 @@
       }
     },
     "総資産 %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12077,6 +12078,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "總資產：%@"
+          }
+        }
+      }
+    },
+    "総資産 %@・通算%lld営業日" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Total Assets: %1$@ · Trading Days: %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "総資産 %1$@・通算%2$lld営業日"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "총자산 %1$@ · 누적 %2$lld거래일"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tổng tài sản: %1$@ · Tổng cộng %2$lld phiên"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "總資產：%1$@・累計%2$lld個交易日"
           }
         }
       }
@@ -12759,6 +12794,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請確認網路連線，稍後再試。"
+          }
+        }
+      }
+    },
+    "通算%lld営業日で到達" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Reached on trading day %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "누적 %lld거래일 만에 달성"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đạt được sau tổng cộng %lld phiên"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "累計%lld個交易日達成"
+          }
+        }
+      }
+    },
+    "通算%lld営業日目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trading day %lld overall"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "누적 %lld거래일째"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Phiên thứ %lld (tổng cộng)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "累計第%lld個交易日"
           }
         }
       }

@@ -23,7 +23,7 @@ struct SurvivalStageResultView: View {
                     Text(SurvivalView.signedYen(change))
                         .font(.title2.bold().monospacedDigit())
                         .foregroundStyle(SurvivalView.changeColor(change))
-                    Text("総資産 \(SurvivalView.yen(run.cash))")
+                    Text("総資産 \(SurvivalView.yen(run.cash))・通算\(run.totalDays)営業日")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }

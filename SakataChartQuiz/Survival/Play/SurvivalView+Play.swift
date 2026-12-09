@@ -78,6 +78,9 @@ extension SurvivalView {
             VStack(alignment: .leading, spacing: 2) {
                 Text("残り\(run.remainingDays)営業日")
                     .font(.headline.monospacedDigit())
+                Text("通算\(run.totalDays)営業日目")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {

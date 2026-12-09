@@ -150,6 +150,9 @@ extension SurvivalView {
                 Text("初期資金から \(Self.signedYen(change))（\(rate.formatted(.percent.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false))))）")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Self.changeColor(change))
+                Text("通算\(run.totalDays)営業日目")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
 
             // 記録があるときだけ、表示している最高資産と比べたゲージを出す
@@ -201,6 +204,12 @@ extension SurvivalView {
                     .foregroundStyle(.secondary)
                 Text(bestAssets > 0 ? Self.yen(bestAssets) : "—")
                     .font(.headline.monospacedDigit())
+                // 日数を残していなかった頃の記録（0日）は出さない
+                if bestAssets > 0, bestAssetsDays > 0 {
+                    Text("通算\(bestAssetsDays)営業日で到達")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             Button {
