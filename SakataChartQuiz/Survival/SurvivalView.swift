@@ -13,6 +13,10 @@ struct SurvivalView: View {
     @ObservedObject var rewardedAds: RewardedAdManager
     /// 信用取引を解放するときのリワード広告
     @ObservedObject var marginUnlockAds: RewardedAdManager
+    /// 銘柄が変わるときに出すインタースティシャル広告（サバイバル専用の広告ユニット）
+    @ObservedObject var interstitialAds: InterstitialAdManager
+    /// これまでに銘柄が変わった回数。アプリを閉じても数え続け、3の倍数のときに広告を出す
+    @AppStorage("survivalStockChangeCount") var stockChangeCount = 0
 
     @State var game = SurvivalGame()
     @State var showsGameCenterSignInHelp = false
@@ -34,11 +38,13 @@ struct SurvivalView: View {
     init(
         onShowLeaderboards: @escaping () -> Bool,
         rewardedAds: RewardedAdManager,
-        marginUnlockAds: RewardedAdManager
+        marginUnlockAds: RewardedAdManager,
+        interstitialAds: InterstitialAdManager
     ) {
         self.onShowLeaderboards = onShowLeaderboards
         self.rewardedAds = rewardedAds
         self.marginUnlockAds = marginUnlockAds
+        self.interstitialAds = interstitialAds
     }
 
 #if DEBUG
@@ -54,6 +60,8 @@ struct SurvivalView: View {
         self.onShowLeaderboards = { true }
         self.rewardedAds = RewardedAdManager(adRemoval: adRemoval, placement: .signalAnswer)
         self.marginUnlockAds = RewardedAdManager(adRemoval: adRemoval, placement: .marginUnlock)
+        self.interstitialAds = InterstitialAdManager(adRemoval: adRemoval, placement: .survivalStockChange)
+        _stockChangeCount = AppStorage(wrappedValue: 0, "survivalStockChangeCount", store: store)
         _game = State(initialValue: game)
         _showsTitle = State(initialValue: showsTitle)
         _tradeMode = State(initialValue: tradeMode)
@@ -83,8 +91,7 @@ struct SurvivalView: View {
                                 stock: stock,
                                 market: game.market!,
                                 onNext: {
-                                    lots = 1
-                                    game.nextStage()
+                                    changeStock(count: 1) { game.nextStage() }
                                 },
                                 onRestart: {
                                     lots = 1
@@ -134,8 +141,7 @@ struct SurvivalView: View {
             .alert("銘柄を変えますか？", isPresented: $showsSkipConfirmation) {
                 Button("キャンセル", role: .cancel) {}
                 Button("銘柄を変える") {
-                    lots = 1
-                    game.skipStock()
+                    changeStock(count: 2) { game.skipStock() }
                 }
             } message: {
                 if let run = game.run, run.marginShares != 0 {
@@ -147,7 +153,11 @@ struct SurvivalView: View {
                 }
             }
         }
-        .task { await game.loadIfNeeded() }
+        .task {
+            // 銘柄が変わるときにすぐ出せるよう、タブを開いた時点で広告を読み込んでおく
+            interstitialAds.loadAd()
+            await game.loadIfNeeded()
+        }
         .alert("信用取引のリスク", isPresented: $showsMarginWarning) {
             Button(marginUnlockAds.requiresAd ? "広告を見て解放する" : "解放する") {
                 isPresentingMarginAd = true
@@ -195,6 +205,19 @@ struct SurvivalView: View {
 
     static func changeColor(_ value: Double) -> Color {
         value > 0 ? upColor : (value < 0 ? downColor : .secondary)
+    }
+
+    /// 銘柄を変える（取引終了後の「次の銘柄へ」は1、途中の「銘柄を変える」は2として数える）。
+    /// 先に銘柄を変えて保存してから、数が3の倍数をまたいだらインタースティシャル広告を出す。
+    /// 2ずつ増えると3の倍数ちょうどを飛ばすことがあるので、「ちょうど3の倍数」ではなく「またいだか」で見る
+    func changeStock(count: Int, _ change: () -> Void) {
+        lots = 1
+        change()
+        let before = stockChangeCount
+        stockChangeCount += count
+        if stockChangeCount / 3 > before / 3 {
+            interstitialAds.present {}
+        }
     }
 
     /// 再スタートの確認で、消えるものと残るものをはっきり伝える
