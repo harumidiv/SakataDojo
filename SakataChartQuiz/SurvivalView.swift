@@ -305,7 +305,7 @@ struct SurvivalView: View {
                     .font(.system(size: 32, weight: .heavy).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text("初期資金から \(Self.signedYen(change))（\(rate.formatted(.percent.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))))")
+                Text("初期資金から \(Self.signedYen(change))（\(rate.formatted(.percent.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false))))）")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Self.changeColor(change))
             }
@@ -577,7 +577,8 @@ struct SurvivalView: View {
                 if position == 0 {
                     Text("なし")
                 } else {
-                    HStack(spacing: 4) {
+                    // 言語によっては横に並べると入りきらないので、バッジの下に株数を出す
+                    VStack(alignment: .trailing, spacing: 2) {
                         Text(position > 0 ? "買建" : "売建")
                             .font(.caption2.bold())
                             .foregroundStyle(.white)
@@ -594,7 +595,7 @@ struct SurvivalView: View {
                 Text(position != 0 ? Self.price(run.marginCost) : "—").monospacedDigit()
             }
             GridRow {
-                Text("含み損益").foregroundStyle(.secondary)
+                Text("含み損益").foregroundStyle(.secondary).lineLimit(2)
                 Text(run.shares > 0 ? Self.signedYen(unrealized) : "—")
                     .monospacedDigit()
                     .foregroundStyle(Self.changeColor(unrealized))
@@ -609,7 +610,7 @@ struct SurvivalView: View {
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        .minimumScaleFactor(0.6)
     }
 
     /// 「現物｜信用」の切り替え。信用はリワード広告で解放するまで鍵が掛かっている
@@ -697,7 +698,10 @@ struct SurvivalView: View {
                 Button {
                     game.perform(isMargin ? .marginBuy(lots: lots) : .buy(lots: lots))
                 } label: {
-                    Text(buyTitle).frame(maxWidth: .infinity, minHeight: 36)
+                    Text(buyTitle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Self.upColor)
@@ -706,7 +710,10 @@ struct SurvivalView: View {
                 Button {
                     game.perform(isMargin ? .marginSell(lots: lots) : .sell(lots: lots))
                 } label: {
-                    Text(sellTitle).frame(maxWidth: .infinity, minHeight: 36)
+                    Text(sellTitle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Self.downColor)
@@ -742,7 +749,10 @@ struct SurvivalView: View {
     }
 
     static func yen(_ value: Double) -> String {
-        String(localized: "\(Int(value.rounded()).formatted())円", comment: "金額（円）")
+        let rounded = Int(value.rounded())
+        // 符号は通貨記号の外に出す（英語で「¥-700」ではなく「-¥700」になるように）
+        if rounded < 0 { return "-" + yen(Double(-rounded)) }
+        return String(localized: "\(rounded.formatted())円", comment: "金額（円）")
     }
 
     static func signedYen(_ value: Double) -> String {
