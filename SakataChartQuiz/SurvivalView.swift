@@ -77,15 +77,20 @@ struct SurvivalView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
-                if !showsTitle, let run = game.run {
+                if !showsTitle, game.run != nil {
+                    // タイトルへは、ナビゲーションの戻るボタンで戻る
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            showsTitle = true
+                        } label: {
+                            Image(systemName: "chevron.backward")
+                        }
+                        .accessibilityLabel("タイトルに戻る")
+                    }
+                }
+                if !showsTitle, let run = game.run, !run.isStageFinished {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            Button {
-                                showsTitle = true
-                            } label: {
-                                Label("タイトルに戻る", systemImage: "house")
-                            }
-                            if !run.isStageFinished {
                                 Button {
                                     showsSkipConfirmation = true
                                 } label: {
@@ -96,7 +101,6 @@ struct SurvivalView: View {
                                 } label: {
                                     Label("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタート", systemImage: "arrow.counterclockwise")
                                 }
-                            }
                         } label: {
                             Image(systemName: "ellipsis.circle")
                         }
