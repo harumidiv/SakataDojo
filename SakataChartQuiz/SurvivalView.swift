@@ -275,7 +275,6 @@ struct SurvivalView: View {
         let assets = game.totalAssets(of: run)
         let change = assets - SurvivalRules.initialCash
         let rate = change / SurvivalRules.initialCash
-        let best = max(bestAssets, SurvivalRules.initialCash)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("プレイ中のゲーム")
@@ -307,9 +306,12 @@ struct SurvivalView: View {
                     .foregroundStyle(Self.changeColor(change))
             }
 
-            VStack(spacing: 4) {
+            // 記録があるときだけ、表示している最高資産と比べたゲージを出す
+            if bestAssets > 0 {
+                let best = bestAssets
+                VStack(spacing: 4) {
                 HStack {
-                    if assets >= best {
+                    if assets > best {
                         Text("最高資産を更新中！")
                             .foregroundStyle(.orange)
                             .bold()
@@ -325,6 +327,7 @@ struct SurvivalView: View {
                 ProgressView(value: min(1, max(0, assets / best)))
                     .tint(.orange)
                     .accessibilityHidden(true)
+                }
             }
 
             Divider()
@@ -526,6 +529,7 @@ struct SurvivalView: View {
             if showsMargin {
                 // 信用を使えるときは、現物と信用を左右2列に並べて縦を詰める
                 marginPositionGrid(run: run, close: close, unrealized: unrealized)
+                    .frame(maxWidth: .infinity)
             } else {
                 VStack(spacing: 8) {
                     LabeledContent("現金") {

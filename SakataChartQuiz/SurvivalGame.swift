@@ -156,7 +156,8 @@ final class SurvivalGame {
 
     /// 今のゲームを終えて、すぐに初期資金から新しいゲームを始める（それまでの記録は残す）
     func restartRun() {
-        if let run { recordBest(run) }
+        // 途中でやめるときは、持ち株・信用建玉を今日の終値で評価した総資産を記録する
+        if let run { recordBest(assets: totalAssets(of: run)) }
         run = nil
         startNewRun()
     }
@@ -349,8 +350,13 @@ final class SurvivalGame {
         return nil
     }
 
+    /// 決済が終わった（取引終了・ゲームオーバー）ゲームの資産を記録する
     private func recordBest(_ run: SurvivalRun) {
-        UserDefaults.standard.set(max(bestAssets, run.cash), forKey: Self.bestAssetsKey)
+        recordBest(assets: run.cash)
+    }
+
+    private func recordBest(assets: Double) {
+        UserDefaults.standard.set(max(bestAssets, assets), forKey: Self.bestAssetsKey)
     }
 
     private func save() {
