@@ -226,16 +226,23 @@ struct SurvivalView: View {
                             Label("続きから", systemImage: "play.fill")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.borderedProminent)
+                        // 下の再スタートと同じ大きさになるよう、どちらも余白なしのボタンに背景を敷く
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.white)
+                        .background(Color.accentColor, in: Capsule())
 
                         Button {
                             showsTitleRestartConfirmation = true
                         } label: {
+                            // 「続きから」と同じ大きさにそろえる
                             Text("\(Self.yen(SurvivalRules.initialCash))から再スタート")
-                                .font(.subheadline)
-                                .frame(maxWidth: .infinity, minHeight: 32)
-                                .contentShape(Rectangle())
+                                .font(.headline)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Capsule())
                         }
                         // 下のバーの上だと標準の bordered は白く見えるので、グレーの背景を自分で敷く
                         .buttonStyle(.plain)
