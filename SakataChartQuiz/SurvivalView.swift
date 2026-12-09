@@ -235,8 +235,12 @@ struct SurvivalView: View {
                             Text("\(Self.yen(SurvivalRules.initialCash))から再スタート")
                                 .font(.subheadline)
                                 .frame(maxWidth: .infinity, minHeight: 32)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.bordered)
+                        // 下のバーの上だと標準の bordered は白く見えるので、グレーの背景を自分で敷く
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.tint)
+                        .background(Color(uiColor: .systemGray5), in: Capsule())
                         .confirmationDialog("\(Self.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsTitleRestartConfirmation, titleVisibility: .visible) {
                             Button("再スタート", role: .destructive) {
                                 lots = 1
