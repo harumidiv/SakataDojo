@@ -196,6 +196,7 @@ struct ContentView: View {
     @AppStorage("patternIDMigrationVersion") var patternIDMigrationVersion = 0
     @AppStorage("studySortOrder") var studySortOrder: StudySortOrder = .direction
     @AppStorage(SurvivalGame.bestAssetsKey) var survivalBestAssets: Double = 0
+    @AppStorage(SurvivalAchievement.storageKey) var survivalAchievements = ""
 
     // デイリーチャレンジ
     @State var isDailyChallenge = false
@@ -235,6 +236,12 @@ struct ContentView: View {
         gameCenter.submit(allTimeBestStreak, to: GameCenterManager.Leaderboard.bestStreak)
         gameCenter.submit(dailyBestStreak, to: GameCenterManager.Leaderboard.dailyBestStreak)
         gameCenter.submit(Int(survivalBestAssets.rounded()), to: GameCenterManager.Leaderboard.survivalBestAssets)
+        reportSurvivalAchievements()
+    }
+
+    func reportSurvivalAchievements() {
+        let ids = SurvivalAchievement.decode(survivalAchievements).map(\.gameCenterID)
+        gameCenter.reportAchievements(Set(ids))
     }
 
     /// パターンIDを改名したので、保存済みの苦手記録を新しいIDへ一度だけ付け替える
@@ -310,6 +317,9 @@ struct ContentView: View {
         }
         .onChange(of: survivalBestAssets) { _, newValue in
             gameCenter.submit(Int(newValue.rounded()), to: GameCenterManager.Leaderboard.survivalBestAssets)
+        }
+        .onChange(of: survivalAchievements) { _, _ in
+            reportSurvivalAchievements()
         }
     }
 

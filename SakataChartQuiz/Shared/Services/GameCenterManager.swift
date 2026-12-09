@@ -23,6 +23,9 @@ final class GameCenterManager: ObservableObject {
     private var hasStartedAuthentication = false
     /// サインイン前に送ろうとした記録。サインインできた時点でまとめて送る
     private var pendingScores: [String: Int] = [:]
+    /// まだ Game Center へ送れていない実績の ID
+    private var pendingAchievements: Set<String> = []
+    private var isReportingAchievements = false
 
     func authenticate() {
         guard !hasStartedAuthentication else { return }
@@ -38,6 +41,7 @@ final class GameCenterManager: ObservableObject {
                 self.isAuthenticated = GKLocalPlayer.local.isAuthenticated
                 if self.isAuthenticated {
                     self.submitPendingScores()
+                    self.submitPendingAchievements()
                 }
             }
         }
@@ -49,6 +53,45 @@ final class GameCenterManager: ObservableObject {
         pendingScores[leaderboardID] = max(pendingScores[leaderboardID] ?? 0, score)
         if isAuthenticated {
             submitPendingScores()
+        }
+    }
+
+    /// 取った実績を送る。Game Center で達成済みのものは送り直さない（取ったときのバナーを何度も出さない）
+    func reportAchievements(_ ids: Set<String>) {
+        pendingAchievements.formUnion(ids)
+        if isAuthenticated {
+            submitPendingAchievements()
+        }
+    }
+
+    private func submitPendingAchievements() {
+        guard !isReportingAchievements, !pendingAchievements.isEmpty else { return }
+        isReportingAchievements = true
+        let ids = pendingAchievements
+        pendingAchievements = []
+        Task {
+            defer {
+                isReportingAchievements = false
+                // 送っている間に増えた分があれば続けて送る
+                if !pendingAchievements.isEmpty { submitPendingAchievements() }
+            }
+            do {
+                let completed = Set(try await GKAchievement.loadAchievements()
+                    .filter(\.isCompleted)
+                    .map(\.identifier))
+                let achievements = ids.subtracting(completed).map { id in
+                    let achievement = GKAchievement(identifier: id)
+                    achievement.percentComplete = 100
+                    achievement.showsCompletionBanner = true
+                    return achievement
+                }
+                guard !achievements.isEmpty else { return }
+                try await GKAchievement.report(achievements)
+            } catch {
+                print("Failed to report achievements: \(error.localizedDescription)")
+                // 次にサインインしたときや、次に実績を取ったときに送り直す
+                pendingAchievements.formUnion(ids)
+            }
         }
     }
 

@@ -84,6 +84,13 @@ struct SurvivalRun: Codable {
     /// これまでの銘柄で進めた営業日数の合計（このプロパティが無い保存データも読めるよう Optional）
     var pastDays: Int?
 
+    /// ゲームオーバーのあとに始めたゲームか（実績「再起」の判定用。保存データに無ければ nil）
+    var startedAfterGameOver: Bool?
+    /// 陽のサインが出た日に買った値段（実績「サインに従って利益」の判定用）。買いの持ち株・建玉が無くなったら消す
+    var signalLongPrice: Double?
+    /// 陰のサインが出た日に空売りした値段。売建が無くなったら消す
+    var signalShortPrice: Double?
+
     /// このゲームを始めてから進めた営業日数の合計（今の銘柄の分も含む）
     var totalDays: Int { (pastDays ?? 0) + (day - stageStart) }
 
@@ -166,6 +173,7 @@ final class SurvivalGame {
             }.value
             self.market = market
             restoreRun(in: market)
+            earnPastAchievements()
             loadState = .loaded
         } catch {
             loadState = .failed
@@ -175,8 +183,14 @@ final class SurvivalGame {
     // MARK: - 進行
 
     func startNewRun() {
+        let afterGameOver = run?.isGameOver == true
+        startNewRun(afterGameOver: afterGameOver)
+    }
+
+    private func startNewRun(afterGameOver: Bool) {
         guard let market, var next = makeStage(in: market, cash: SurvivalRules.initialCash) else { return }
         next.stage = 1
+        next.startedAfterGameOver = afterGameOver ? true : nil
         run = next
     }
 
@@ -184,8 +198,9 @@ final class SurvivalGame {
     func restartRun() {
         // 途中でやめるときは、持ち株・信用建玉を今日の終値で評価した総資産を記録する
         if let run { recordBest(assets: totalAssets(of: run), days: run.totalDays) }
+        let afterGameOver = run?.isGameOver == true
         run = nil
-        startNewRun()
+        startNewRun(afterGameOver: afterGameOver)
     }
 
     func nextStage() {
@@ -220,6 +235,13 @@ final class SurvivalGame {
         let profit = hasPosition
             ? (close - current.averageCost) * Double(current.shares) + current.marginProfit(at: close)
             : nil
+        // 銘柄を変えると今日の終値で決済されるので、その決済も利益の実績に数える
+        if current.shares > 0 || current.marginShares > 0 {
+            checkLongClose(at: close, in: current)
+        }
+        if current.marginShares < 0 {
+            checkShortClose(at: close, cost: current.marginCost, in: current)
+        }
         next.stage = current.stage
         next.pastDays = current.totalDays
         next.lastEvent = .skipped(name: stock.name, ticker: stock.ticker, settledProfit: profit)
@@ -231,6 +253,11 @@ final class SurvivalGame {
         guard var run, let stock, !run.isStageFinished, run.day + 1 < stock.count else { return }
         let next = run.day + 1
         let price = stock.open(at: next)
+        let tradeCount = run.trades.count
+        // 今日（見えている最後の足）に出たサインの向き。注文は翌営業日の始値で約定する
+        let todaySignals = stock.signals(in: run.day...run.day)
+        let hasBullishSignal = todaySignals.contains { market?.patterns[$0.pattern].isBullish == true }
+        let hasBearishSignal = todaySignals.contains { market?.patterns[$0.pattern].isBullish == false }
         run.lastEvent = nil
 
         switch action {
@@ -264,6 +291,20 @@ final class SurvivalGame {
             break
         }
 
+        if run.trades.count > tradeCount { earn(.firstTrade) }
+        switch run.lastEvent {
+        case .bought, .marginBought:
+            if hasBullishSignal, run.shares > 0 || run.marginShares > 0, run.signalLongPrice == nil {
+                run.signalLongPrice = price
+            }
+        case .marginSold:
+            if hasBearishSignal, run.marginShares < 0, run.signalShortPrice == nil {
+                run.signalShortPrice = price
+            }
+        default:
+            break
+        }
+
         run.day = next
         let close = stock.close(at: next)
         let assets = run.equity(at: close)
@@ -277,6 +318,7 @@ final class SurvivalGame {
         }
         self.run = run
         if run.isStageFinished { recordBest(run) }
+        checkAchievements(after: run, assets: assets)
     }
 
     // MARK: - 表示用の値
@@ -309,9 +351,11 @@ final class SurvivalGame {
     // MARK: - 内部処理
 
     private func sell(_ shares: Int, at price: Double, index: Int, in run: inout SurvivalRun) {
+        checkLongClose(at: price, in: run)
         run.shares -= shares
         run.cash += price * Double(shares)
         if run.shares == 0 { run.averageCost = 0 }
+        clearSignalPricesIfFlat(&run)
         run.trades.append(SurvivalTrade(index: index, side: .sell, shares: shares, price: price))
     }
 
@@ -326,9 +370,15 @@ final class SurvivalGame {
         if run.marginShares * direction < 0 {
             let closing = min(remaining, abs(run.marginShares))
             let closedSigned = run.marginShares > 0 ? closing : -closing
+            if closedSigned > 0 {
+                checkLongClose(at: price, in: run)
+            } else {
+                checkShortClose(at: price, cost: run.marginCost, in: run)
+            }
             run.cash += Double(closedSigned) * (price - run.marginCost)
             run.marginShares += direction * closing
             if run.marginShares == 0 { run.marginCost = 0 }
+            clearSignalPricesIfFlat(&run)
             remaining -= closing
             filled += closing
         }
@@ -376,6 +426,64 @@ final class SurvivalGame {
             return run
         }
         return nil
+    }
+
+    // MARK: - 実績
+
+    /// 取った実績（UserDefaults に保存したもの）
+    static var earnedAchievements: Set<SurvivalAchievement> {
+        SurvivalAchievement.decode(UserDefaults.standard.string(forKey: SurvivalAchievement.storageKey) ?? "")
+    }
+
+    /// 実績を取ったことを保存する。Game Center へは ContentView が保存内容の変化を見て送る
+    func earn(_ achievement: SurvivalAchievement) {
+        guard persists else { return }
+        var earned = Self.earnedAchievements
+        guard earned.insert(achievement).inserted else { return }
+        UserDefaults.standard.set(SurvivalAchievement.encode(earned), forKey: SurvivalAchievement.storageKey)
+    }
+
+    /// 1営業日進めたあとの状態で、資産・日数・取引終了・ゲームオーバーの実績を見る
+    private func checkAchievements(after run: SurvivalRun, assets: Double) {
+        if run.isGameOver {
+            earn(.gameOver)
+            return
+        }
+        for tier in SurvivalAchievement.assetTiers where assets >= tier.assets {
+            earn(tier.achievement)
+        }
+        if run.totalDays >= 100 { earn(.survive100Days) }
+        if run.totalDays >= 300 { earn(.survive300Days) }
+        if run.startedAfterGameOver == true, assets > SurvivalRules.initialCash { earn(.comeback) }
+        if run.isStageFinished {
+            earn(.firstStageClear)
+            if run.cash >= run.stageStartAssets * 1.1 { earn(.stageGain10) }
+        }
+    }
+
+    /// 買いの持ち株・建玉を決済するとき：陽のサインの日に買った値段より高ければ実績
+    private func checkLongClose(at price: Double, in run: SurvivalRun) {
+        if let entry = run.signalLongPrice, price > entry { earn(.signalProfit) }
+    }
+
+    /// 売建を買い戻すとき：売った値段より安ければ空売りの実績、陰のサインの日に売った値段より安ければサインの実績
+    private func checkShortClose(at price: Double, cost: Double, in run: SurvivalRun) {
+        if price < cost { earn(.shortProfit) }
+        if let entry = run.signalShortPrice, price < entry { earn(.signalProfit) }
+    }
+
+    private func clearSignalPricesIfFlat(_ run: inout SurvivalRun) {
+        if run.shares == 0, run.marginShares <= 0 { run.signalLongPrice = nil }
+        if run.marginShares >= 0 { run.signalShortPrice = nil }
+    }
+
+    /// 実績を入れる前の記録からも取れる分（最高資産の段階・信用の解放）をさかのぼって付ける
+    private func earnPastAchievements() {
+        let best = bestAssets
+        for tier in SurvivalAchievement.assetTiers where best >= tier.assets {
+            earn(tier.achievement)
+        }
+        if UserDefaults.standard.bool(forKey: Self.marginUnlockedKey) { earn(.marginUnlock) }
     }
 
     /// 決済が終わった（取引終了・ゲームオーバー）ゲームの資産を記録する

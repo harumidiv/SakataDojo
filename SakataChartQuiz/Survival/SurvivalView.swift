@@ -168,6 +168,7 @@ struct SurvivalView: View {
                         switch outcome {
                         case .earned:
                             marginUnlocked = true
+                            game.earn(.marginUnlock)
                             tradeMode = .margin
                         case .notEarned:
                             break
