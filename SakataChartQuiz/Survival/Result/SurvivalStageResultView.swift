@@ -14,7 +14,8 @@ struct SurvivalStageResultView: View {
         let change = run.cash - run.stageStartAssets
         let range = run.stageStart...run.day
         let chartRange = max(0, run.stageStart - 20)...run.day
-        let stageSignals = stock.signals(in: (run.stageStart + 1)...max(run.stageStart + 1, run.day))
+        // 初日（stageStart）に出ていたサインもプレイ中に見えて取引できたので含める
+        let stageSignals = stock.signals(in: run.stageStart...run.day)
 
         ScrollView {
             VStack(spacing: 16) {
@@ -28,6 +29,12 @@ struct SurvivalStageResultView: View {
                     Text("総資産 \(SurvivalView.yen(run.cash))・通算\(run.totalDays)営業日")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
+                    if run.isGameOver, run.lastEvent == .noAffordableStock {
+                        Text("資金で100株買える銘柄がなくなったため、ここで終了です")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -129,7 +136,8 @@ struct SurvivalStageResultView: View {
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
         .onAppear {
-            let id = "\(run.ticker)-\(run.stageStart)-\(run.totalDays)"
+            // 銘柄ごとの ID と、ゲームオーバーかどうかで見分ける（取引終了のあとに買える銘柄が無くゲームオーバーになったときも鳴らす）
+            let id = "\(run.stageID ?? "\(run.ticker)-\(run.stageStart)-\(run.totalDays)")-\(run.isGameOver)"
             guard lastSoundID != id else { return }
             lastSoundID = id
             SoundEffectPlayer.shared.play(change >= 0 && !run.isGameOver ? .correct : .wrong)

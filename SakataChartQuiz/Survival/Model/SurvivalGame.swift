@@ -53,6 +53,8 @@ struct SurvivalRun: Codable {
     var marginAverage: Double?
     /// 直前の操作の結果（「100株を1,234円で買いました」など）
     var lastEvent: SurvivalEvent?
+    /// 銘柄ごとに振る ID。結果画面の効果音を同じ結果で鳴らし直さない判定に使う（保存データに無ければ nil）
+    var stageID: String?
 
     var marginShares: Int {
         get { marginPosition ?? 0 }
@@ -107,6 +109,8 @@ enum SurvivalEvent: Codable, Hashable {
     case insufficientMargin
     /// 銘柄を変えた。前の銘柄を明かし、持ち株を決済した損益（持っていなければ nil）も伝える
     case skipped(name: String, ticker: String, settledProfit: Double?)
+    /// 100株買える銘柄が1つも無く、続けられなくなった（ゲームオーバーの理由）
+    case noAffordableStock
 }
 
 enum SurvivalAction {
@@ -211,8 +215,10 @@ final class SurvivalGame {
         guard var next = makeStage(in: market, cash: current.cash, excluding: current.ticker) else {
             var over = current
             over.isGameOver = true
+            over.lastEvent = .noAffordableStock
             run = over
             recordBest(over)
+            earn(.gameOver)
             return false
         }
         next.stage = current.stage + 1
@@ -271,7 +277,8 @@ final class SurvivalGame {
 
         switch action {
         case .buy(let lots):
-            let affordableLots = Int(run.cash / (price * Double(SurvivalRules.lotSize)))
+            // 信用の損失で現金がマイナスになっていることがあるので 0 未満にしない
+            let affordableLots = max(0, Int(run.cash / (price * Double(SurvivalRules.lotSize))))
             let filledLots = min(lots, affordableLots)
             if filledLots > 0 {
                 let shares = filledLots * SurvivalRules.lotSize
@@ -301,9 +308,13 @@ final class SurvivalGame {
         }
 
         if run.trades.count > tradeCount { earn(.firstTrade) }
+        // 実際に買いの建玉を新しく持ったときだけ、サインに従って買った値段として覚える
+        // （信用買いで売建を買い戻しただけのときは含めない）
         switch run.lastEvent {
-        case .bought, .marginBought:
-            if hasBullishSignal, run.shares > 0 || run.marginShares > 0, run.signalLongPrice == nil {
+        case .bought:
+            if hasBullishSignal, run.signalLongPrice == nil { run.signalLongPrice = price }
+        case .marginBought:
+            if hasBullishSignal, run.marginShares > 0, run.signalLongPrice == nil {
                 run.signalLongPrice = price
             }
         case .marginSold:
@@ -354,7 +365,7 @@ final class SurvivalGame {
         guard let stock else { return 0 }
         let price = stock.close(at: run.day)
         guard price > 0 else { return 0 }
-        return Int(run.cash / (price * Double(SurvivalRules.lotSize)))
+        return max(0, Int(run.cash / (price * Double(SurvivalRules.lotSize))))
     }
 
     // MARK: - 内部処理
@@ -431,6 +442,7 @@ final class SurvivalGame {
             let affordable = (minStart...maxStart).filter { stock.close(at: $0) <= maxLotPrice }
             guard let start = affordable.randomElement() else { continue }
             var run = SurvivalRun(ticker: stock.ticker, candleCount: stock.count, stageStart: start, day: start)
+            run.stageID = UUID().uuidString
             run.cash = cash
             run.stageStartAssets = cash
             return run

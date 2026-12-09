@@ -22,6 +22,8 @@ struct SurvivalView: View {
     @State var showsGameCenterSignInHelp = false
     @State var lots = 1
     @State var showsSkipConfirmation = false
+    /// 「銘柄を変える」を選んだが、100株買える別の銘柄が無かった
+    @State var showsNoStockToSwitch = false
     /// 「答えを見る」の広告を表示中（二重に押せないようにする）
     @State var isPresentingRewardedAd = false
     /// 起動直後はタイトル（今の資産・最高資産・ランキング）を見せ、「続きから」でゲームに戻る
@@ -138,11 +140,23 @@ struct SurvivalView: View {
                     }
                 }
             }
+            .alert("銘柄を変えられませんでした", isPresented: $showsNoStockToSwitch) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("今の資金で100株買える別の銘柄がありません。この銘柄で取引を続けてください。")
+            }
             .alert("銘柄を変えますか？", isPresented: $showsSkipConfirmation) {
                 Button("キャンセル", role: .cancel) {}
                 Button("銘柄を変える") {
                     // 確認ダイアログが閉じきってから広告を出す（閉じる途中だと表示に失敗する）
-                    changeStock(count: 2, adDelay: 0.5) { game.skipStock() }
+                    changeStock(count: 2, adDelay: 0.5) {
+                        let changed = game.skipStock()
+                        if !changed {
+                            // 確認ダイアログが閉じきってから出す
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showsNoStockToSwitch = true }
+                        }
+                        return changed
+                    }
                 }
             } message: {
                 if let run = game.run, run.marginShares != 0 {

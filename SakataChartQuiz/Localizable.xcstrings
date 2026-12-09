@@ -882,6 +882,35 @@
         }
       }
     },
+    "100株買える銘柄がなくなりました" : {
+      "comment" : "サバイバル: 買える銘柄が無くゲームオーバー",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No stock left that you can buy 100 shares of"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "100주를 살 수 있는 종목이 없어졌습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không còn mã nào đủ tiền mua 100 cổ phiếu"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已經沒有買得起100股的股票了"
+          }
+        }
+      }
+    },
     "10問" : {
       "localizations" : {
         "en" : {
@@ -1137,6 +1166,9 @@
           }
         }
       }
+    },
+    "OK" : {
+
     },
     "pattern.category.gap" : {
       "comment" : "パターン図鑑の分類見出し",
@@ -8151,6 +8183,34 @@
         }
       }
     },
+    "今の資金で100株買える別の銘柄がありません。この銘柄で取引を続けてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No other stock is affordable at 100 shares with your current funds. Keep trading this stock."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 자금으로 100주를 살 수 있는 다른 종목이 없습니다. 이 종목으로 거래를 계속하세요."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Với số tiền hiện có, không có mã nào khác đủ tiền mua 100 cổ phiếu. Hãy tiếp tục giao dịch mã này."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "以目前的資金，沒有其他買得起100股的股票。請繼續交易這檔股票。"
+          }
+        }
+      }
+    },
     "今日の%lld問に挑戦" : {
       "localizations" : {
         "en" : {
@@ -12544,6 +12604,34 @@
         }
       }
     },
+    "資金で100株買える銘柄がなくなったため、ここで終了です" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Your funds can no longer buy 100 shares of any stock, so the game ends here."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "자금으로 100주를 살 수 있는 종목이 없어져 여기서 종료합니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Số tiền hiện có không còn đủ mua 100 cổ phiếu của mã nào, nên ván chơi kết thúc tại đây"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "資金已經買不起任何股票的100股，遊戲到此結束"
+          }
+        }
+      }
+    },
     "購入は承認待ちです。" : {
       "localizations" : {
         "en" : {
@@ -13201,6 +13289,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要更換股票嗎？"
+          }
+        }
+      }
+    },
+    "銘柄を変えられませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Couldn't Switch Stocks"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "종목을 바꿀 수 없습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không thể đổi mã"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "無法更換股票"
           }
         }
       }

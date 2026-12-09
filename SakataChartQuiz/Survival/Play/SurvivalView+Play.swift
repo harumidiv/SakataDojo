@@ -225,7 +225,8 @@ extension SurvivalView {
             }
             GridRow {
                 Text("余力").foregroundStyle(.secondary)
-                Text(Self.yen(run.cash)).monospacedDigit()
+                // 信用の損失で現金がマイナスになっても、買える余力は 0 として出す
+                Text(Self.yen(max(0, run.cash))).monospacedDigit()
                 Text(Self.yen(game.marginBuyingPower(of: run))).monospacedDigit()
             }
         }
@@ -325,7 +326,7 @@ extension SurvivalView {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Self.upColor)
-                .disabled(maxBuy == 0)
+                .disabled(maxBuy <= 0)
 
                 Button {
                     game.perform(isMargin ? .marginSell(lots: lots) : .sell(lots: lots))
@@ -380,6 +381,8 @@ extension SurvivalView {
             return String(localized: "銘柄を変えました。前の銘柄は\(name)（\(ticker)）でした", comment: "サバイバル: 銘柄を変えた")
         case .insufficientCash:
             return String(localized: "始値が上がり、資金が足りず買えませんでした", comment: "サバイバル: 資金不足で約定しなかった")
+        case .noAffordableStock:
+            return String(localized: "100株買える銘柄がなくなりました", comment: "サバイバル: 買える銘柄が無くゲームオーバー")
         case .marginBought(let shares, let price):
             return String(localized: "信用で\(shares)株を\(Self.price(price))で買いました", comment: "サバイバル: 信用買い・買い戻しの約定")
         case .marginSold(let shares, let price):
