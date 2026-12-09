@@ -339,7 +339,15 @@ extension SurvivalView {
                 Button {
                     game.perform(.hold)
                 } label: {
-                    Text("次の日へ").frame(maxWidth: .infinity, minHeight: 36)
+                    // 1日進むことが伝わるよう、文字の後ろに進む向きの矢印を付ける（翻訳はそのまま使える）
+                    HStack(spacing: 4) {
+                        Text("次の日へ")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        Image(systemName: "arrow.forward")
+                            .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.bordered)
             }
