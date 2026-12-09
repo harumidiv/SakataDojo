@@ -11,6 +11,8 @@ enum SurvivalRules {
     static let stageDays = 30
     /// ステージ開始時点で見えている過去の足の本数
     static let historyCount = 60
+    /// 信用取引で建てられる建玉の上限（総資産に対する倍率）
+    static let marginLeverage = 3.3
 }
 
 struct SurvivalTrade: Codable, Hashable {
@@ -21,6 +23,8 @@ struct SurvivalTrade: Codable, Hashable {
     let side: Side
     let shares: Int
     let price: Double
+    /// 信用取引の約定か（このプロパティが無い保存データも読めるよう Optional）
+    var isMargin: Bool? = nil
 }
 
 /// 進行中のゲーム。アプリを閉じても続きから遊べるよう UserDefaults に保存する。
@@ -43,8 +47,39 @@ struct SurvivalRun: Codable {
     /// 広告を見てサインの答え（パターン名）を解放したか。銘柄が変わると新しい SurvivalRun になるので自然に戻る
     /// （このプロパティが無い保存データも読めるよう Optional にしている）
     var answersUnlocked: Bool?
+    /// 信用取引の建玉。プラスが買建、マイナスが売建（空売り）。保存データに無ければ 0
+    var marginPosition: Int?
+    /// 信用建玉の平均約定単価
+    var marginAverage: Double?
     /// 直前の操作の結果（「100株を1,234円で買いました」など）
     var lastEvent: SurvivalEvent?
+
+    var marginShares: Int {
+        get { marginPosition ?? 0 }
+        set { marginPosition = newValue == 0 ? nil : newValue }
+    }
+
+    var marginCost: Double {
+        get { marginAverage ?? 0 }
+        set { marginAverage = newValue == 0 ? nil : newValue }
+    }
+
+    /// 信用建玉の評価損益（売建は値下がりで利益）
+    func marginProfit(at price: Double) -> Double {
+        Double(marginShares) * (price - marginCost)
+    }
+
+    /// ある値段で評価した総資産（現金＋現物の評価額＋信用の評価損益）
+    func equity(at price: Double) -> Double {
+        cash + Double(shares) * price + marginProfit(at: price)
+    }
+
+    /// その値段であと何株ぶん信用で新しく建てられるか（100株単位に切り捨て）
+    func marginOpenableShares(at price: Double) -> Int {
+        guard price > 0 else { return 0 }
+        let limit = Int(equity(at: price) * SurvivalRules.marginLeverage / price) / SurvivalRules.lotSize * SurvivalRules.lotSize
+        return max(0, limit - abs(marginShares))
+    }
 
     var stageEnd: Int { stageStart + SurvivalRules.stageDays }
     var remainingDays: Int { stageEnd - day }
@@ -54,6 +89,9 @@ enum SurvivalEvent: Codable, Hashable {
     case bought(shares: Int, price: Double)
     case sold(shares: Int, price: Double)
     case insufficientCash
+    case marginBought(shares: Int, price: Double)
+    case marginSold(shares: Int, price: Double)
+    case insufficientMargin
     /// 銘柄を変えた。前の銘柄を明かし、持ち株を決済した損益（持っていなければ nil）も伝える
     case skipped(name: String, ticker: String, settledProfit: Double?)
 }
@@ -61,6 +99,10 @@ enum SurvivalEvent: Codable, Hashable {
 enum SurvivalAction {
     case buy(lots: Int)
     case sell(lots: Int)
+    /// 信用買い（売建があれば先に買い戻す）
+    case marginBuy(lots: Int)
+    /// 空売り（買建があれば先に返済売りする）
+    case marginSell(lots: Int)
     case hold
 }
 
@@ -78,6 +120,8 @@ final class SurvivalGame {
     }
 
     private static let runKey = "survivalRunData"
+    /// 信用取引を解放したか（リワード広告を1回見たら以降ずっと使える）
+    static let marginUnlockedKey = "survivalMarginUnlocked"
     static let bestAssetsKey = "survivalBestAssets"
 
     var bestAssets: Double { UserDefaults.standard.double(forKey: Self.bestAssetsKey) }
@@ -142,9 +186,12 @@ final class SurvivalGame {
     func skipStock() {
         guard let market, let current = run, let stock, !current.isStageFinished else { return }
         let close = stock.close(at: current.day)
-        let cashAfterSettle = current.cash + Double(current.shares) * close
+        let cashAfterSettle = current.equity(at: close)
         guard var next = makeStage(in: market, cash: cashAfterSettle, excluding: current.ticker) else { return }
-        let profit = current.shares > 0 ? (close - current.averageCost) * Double(current.shares) : nil
+        let hasPosition = current.shares > 0 || current.marginShares != 0
+        let profit = hasPosition
+            ? (close - current.averageCost) * Double(current.shares) + current.marginProfit(at: close)
+            : nil
         next.stage = current.stage
         next.lastEvent = .skipped(name: stock.name, ticker: stock.ticker, settledProfit: profit)
         run = next
@@ -178,13 +225,19 @@ final class SurvivalGame {
                 sell(shares, at: price, index: next, in: &run)
                 run.lastEvent = .sold(shares: shares, price: price)
             }
+        case .marginBuy(let lots):
+            let filled = marginTrade(lots * SurvivalRules.lotSize, at: price, index: next, in: &run)
+            run.lastEvent = filled > 0 ? .marginBought(shares: filled, price: price) : .insufficientMargin
+        case .marginSell(let lots):
+            let filled = marginTrade(-lots * SurvivalRules.lotSize, at: price, index: next, in: &run)
+            run.lastEvent = filled > 0 ? .marginSold(shares: filled, price: price) : .insufficientMargin
         case .hold:
             break
         }
 
         run.day = next
         let close = stock.close(at: next)
-        let assets = run.cash + Double(run.shares) * close
+        let assets = run.equity(at: close)
         if assets < SurvivalRules.gameOverLine {
             settle(&run, at: close)
             run.isStageFinished = true
@@ -201,7 +254,20 @@ final class SurvivalGame {
 
     func totalAssets(of run: SurvivalRun) -> Double {
         guard let stock else { return run.cash }
-        return run.cash + Double(run.shares) * stock.close(at: run.day)
+        return run.equity(at: stock.close(at: run.day))
+    }
+
+    /// 今日の終値で見積もった、信用で新しく建てられる100株単位の数
+    func marginOpenLots(of run: SurvivalRun) -> Int {
+        guard let stock else { return 0 }
+        return run.marginOpenableShares(at: stock.close(at: run.day)) / SurvivalRules.lotSize
+    }
+
+    /// 今日の終値で見積もった信用余力（あと建てられる金額）
+    func marginBuyingPower(of run: SurvivalRun) -> Double {
+        guard let stock else { return 0 }
+        let close = stock.close(at: run.day)
+        return max(0, run.equity(at: close) * SurvivalRules.marginLeverage - Double(abs(run.marginShares)) * close)
     }
 
     func maxBuyLots(of run: SurvivalRun) -> Int {
@@ -220,10 +286,50 @@ final class SurvivalGame {
         run.trades.append(SurvivalTrade(index: index, side: .sell, shares: shares, price: price))
     }
 
-    /// ステージ終了時は持ち株をその日の終値で全て決済する
+    /// 信用の注文。delta がプラスなら買い、マイナスなら売り。
+    /// 反対向きの建玉があれば先に決済し、残りは余力の範囲で新しく建てる。約定した株数を返す
+    private func marginTrade(_ delta: Int, at price: Double, index: Int, in run: inout SurvivalRun) -> Int {
+        guard delta != 0 else { return 0 }
+        let direction = delta > 0 ? 1 : -1
+        var remaining = abs(delta)
+        var filled = 0
+
+        if run.marginShares * direction < 0 {
+            let closing = min(remaining, abs(run.marginShares))
+            let closedSigned = run.marginShares > 0 ? closing : -closing
+            run.cash += Double(closedSigned) * (price - run.marginCost)
+            run.marginShares += direction * closing
+            if run.marginShares == 0 { run.marginCost = 0 }
+            remaining -= closing
+            filled += closing
+        }
+
+        if remaining > 0 {
+            let opening = min(remaining, run.marginOpenableShares(at: price))
+            if opening > 0 {
+                let held = abs(run.marginShares)
+                run.marginCost = (run.marginCost * Double(held) + price * Double(opening)) / Double(held + opening)
+                run.marginShares += direction * opening
+                filled += opening
+            }
+        }
+
+        if filled > 0 {
+            run.trades.append(SurvivalTrade(
+                index: index, side: direction > 0 ? .buy : .sell, shares: filled, price: price, isMargin: true
+            ))
+        }
+        return filled
+    }
+
+    /// ステージ終了時は持ち株と信用建玉をその日の終値で全て決済する
     private func settle(_ run: inout SurvivalRun, at close: Double) {
-        guard run.shares > 0 else { return }
-        sell(run.shares, at: close, index: run.day, in: &run)
+        if run.shares > 0 {
+            sell(run.shares, at: close, index: run.day, in: &run)
+        }
+        if run.marginShares != 0 {
+            _ = marginTrade(-run.marginShares, at: close, index: run.day, in: &run)
+        }
     }
 
     /// 100株買える銘柄・期間をランダムに選ぶ

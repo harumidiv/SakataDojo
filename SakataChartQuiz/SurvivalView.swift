@@ -1,11 +1,18 @@
 import SwiftUI
 
+/// 注文パネルの「現物｜信用」
+enum SurvivalTradeMode {
+    case cash, margin
+}
+
 /// サバイバルタブ。過去の実チャートを1日ずつ進めながら仮想売買し、最高資産を競う。
 struct SurvivalView: View {
     /// ランキングを表示できたら true（Game Center 未サインインなら false）
     let onShowLeaderboards: () -> Bool
     /// サインの答え（パターン名）を見るときのリワード広告
     @ObservedObject var rewardedAds: RewardedAdManager
+    /// 信用取引を解放するときのリワード広告
+    @ObservedObject var marginUnlockAds: RewardedAdManager
 
     @State private var game = SurvivalGame()
     @State private var showsGameCenterSignInHelp = false
@@ -16,6 +23,11 @@ struct SurvivalView: View {
     @State private var isPresentingRewardedAd = false
     /// 起動直後はタイトル（今の資産・最高資産・ランキング）を見せ、「続きから」でゲームに戻る
     @State private var showsTitle = true
+    @State private var tradeMode: SurvivalTradeMode = .cash
+    @State private var showsMarginWarning = false
+    @State private var isPresentingMarginAd = false
+    @State private var showsMarginAdUnavailable = false
+    @AppStorage(SurvivalGame.marginUnlockedKey) private var marginUnlocked = false
     @State private var showsTitleRestartConfirmation = false
     @AppStorage(SurvivalGame.bestAssetsKey) private var bestAssets: Double = 0
 
@@ -91,7 +103,9 @@ struct SurvivalView: View {
                     game.skipStock()
                 }
             } message: {
-                if let run = game.run, run.shares > 0 {
+                if let run = game.run, run.marginShares != 0 {
+                    Text("持ち株と信用の建玉は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
+                } else if let run = game.run, run.shares > 0 {
                     Text("持ち株（\(run.shares)株）は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
                 } else {
                     Text("別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
@@ -108,6 +122,35 @@ struct SurvivalView: View {
             }
         }
         .task { await game.loadIfNeeded() }
+        .alert("信用取引のリスク", isPresented: $showsMarginWarning) {
+            Button(marginUnlockAds.requiresAd ? "広告を見て解放する" : "解放する") {
+                isPresentingMarginAd = true
+                // アラートが閉じきってから広告を出す（閉じる途中だと表示に失敗する）
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    marginUnlockAds.present { outcome in
+                        isPresentingMarginAd = false
+                        switch outcome {
+                        case .earned:
+                            marginUnlocked = true
+                            tradeMode = .margin
+                        case .notEarned:
+                            break
+                        case .unavailable:
+                            // 一度解放すればずっと使えるので、広告を出せなかったときは解放しない
+                            showsMarginAdUnavailable = true
+                        }
+                    }
+                }
+            }
+            Button("やめておく", role: .cancel) {}
+        } message: {
+            Text("信用取引では、総資産の\(SurvivalRules.marginLeverage.formatted())倍まで売買でき、空売り（売りから入る取引）もできます。利益が大きくなる一方で損失も大きくなり、短い期間でゲームオーバーになることがあります。実際の信用取引では、預けたお金以上の損失が出ることもあります。")
+        }
+        .alert("広告を読み込めませんでした", isPresented: $showsMarginAdUnavailable) {
+            Button("閉じる", role: .cancel) {}
+        } message: {
+            Text("通信状況を確認して、少し時間をおいてからもう一度お試しください。")
+        }
         .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
             Button("閉じる", role: .cancel) {}
         } message: {
@@ -143,6 +186,11 @@ struct SurvivalView: View {
                     ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
                     ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（どのパターンかは自分で考えるか、答えを見て確認）")
                     ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
+                    if marginUnlocked {
+                        ruleRow("lock.open", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）が使えます")
+                    } else {
+                        ruleRow("lock", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）は、ロックを外すと使えます")
+                    }
                     ruleRow("heart.slash", "総資産が\(Self.yen(SurvivalRules.gameOverLine))を下回るとゲームオーバー")
                 }
                 .padding()
@@ -242,6 +290,8 @@ struct SurvivalView: View {
                         .foregroundStyle(.red)
                 } else if run.isStageFinished {
                     Text("取引終了。次の銘柄へ進めます")
+                } else if run.marginShares != 0 {
+                    Text("残り\(run.remainingDays)営業日・信用\(run.marginShares > 0 ? String(localized: "買建") : String(localized: "売建"))\(abs(run.marginShares))株")
                 } else if run.shares > 0 {
                     Text("残り\(run.remainingDays)営業日・\(run.shares)株保有")
                 } else {
@@ -284,8 +334,6 @@ struct SurvivalView: View {
         let previousClose = run.day > 0 ? stock.close(at: run.day - 1) : close
         let assets = game.totalAssets(of: run)
         let todaySignals = stock.signals(in: run.day...run.day)
-        let maxBuy = game.maxBuyLots(of: run)
-        let maxSell = run.shares / SurvivalRules.lotSize
 
         return ScrollView {
             VStack(spacing: 12) {
@@ -343,7 +391,7 @@ struct SurvivalView: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            orderPanel(maxBuy: maxBuy, maxSell: maxSell)
+            orderPanel(run: run)
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
         .sensoryFeedback(.selection, trigger: run.day)
@@ -397,9 +445,10 @@ struct SurvivalView: View {
             HStack(spacing: 8) {
                 Button {
                     isPresentingRewardedAd = true
-                    rewardedAds.present { earned in
+                    rewardedAds.present { outcome in
                         isPresentingRewardedAd = false
-                        if earned { game.unlockAnswers() }
+                        // 答えは練習の邪魔をしないよう、広告を出せなかったときも見せる
+                        if outcome != .notEarned { game.unlockAnswers() }
                     }
                 } label: {
                     if rewardedAds.requiresAd {
@@ -421,21 +470,29 @@ struct SurvivalView: View {
 
     private func positionCard(run: SurvivalRun, close: Double) -> some View {
         let unrealized = run.shares > 0 ? (close - run.averageCost) * Double(run.shares) : 0
-        return VStack(spacing: 8) {
-            LabeledContent("現金") {
-                Text(Self.yen(run.cash)).monospacedDigit()
-            }
-            LabeledContent("保有") {
-                Text("\(run.shares)株").monospacedDigit()
-            }
-            if run.shares > 0 {
-                LabeledContent("平均取得単価") {
-                    Text(Self.price(run.averageCost)).monospacedDigit()
-                }
-                LabeledContent("含み損益") {
-                    Text(Self.signedYen(unrealized))
-                        .monospacedDigit()
-                        .foregroundStyle(Self.changeColor(unrealized))
+        let showsMargin = marginUnlocked || run.marginShares != 0
+        return Group {
+            if showsMargin {
+                // 信用を使えるときは、現物と信用を左右2列に並べて縦を詰める
+                marginPositionGrid(run: run, close: close, unrealized: unrealized)
+            } else {
+                VStack(spacing: 8) {
+                    LabeledContent("現金") {
+                        Text(Self.yen(run.cash)).monospacedDigit()
+                    }
+                    LabeledContent("保有") {
+                        Text("\(run.shares)株").monospacedDigit()
+                    }
+                    if run.shares > 0 {
+                        LabeledContent("平均取得単価") {
+                            Text(Self.price(run.averageCost)).monospacedDigit()
+                        }
+                        LabeledContent("含み損益") {
+                            Text(Self.signedYen(unrealized))
+                                .monospacedDigit()
+                                .foregroundStyle(Self.changeColor(unrealized))
+                        }
+                    }
                 }
             }
         }
@@ -444,16 +501,125 @@ struct SurvivalView: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
     }
 
-    private func orderPanel(maxBuy: Int, maxSell: Int) -> some View {
+    private func marginPositionGrid(run: SurvivalRun, close: Double, unrealized: Double) -> some View {
+        let position = run.marginShares
+        let marginProfit = run.marginProfit(at: close)
+        return Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 6) {
+            GridRow {
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                Text("現物").font(.caption.bold()).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                Text("信用").font(.caption.bold()).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            GridRow {
+                Text("保有").foregroundStyle(.secondary).gridColumnAlignment(.leading)
+                Text("\(run.shares)株").monospacedDigit()
+                if position == 0 {
+                    Text("なし")
+                } else {
+                    HStack(spacing: 4) {
+                        Text(position > 0 ? "買建" : "売建")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(position > 0 ? Self.upColor : Self.downColor))
+                        Text("\(abs(position))株").monospacedDigit()
+                    }
+                }
+            }
+            GridRow {
+                Text("平均単価").foregroundStyle(.secondary)
+                Text(run.shares > 0 ? Self.price(run.averageCost) : "—").monospacedDigit()
+                Text(position != 0 ? Self.price(run.marginCost) : "—").monospacedDigit()
+            }
+            GridRow {
+                Text("含み損益").foregroundStyle(.secondary)
+                Text(run.shares > 0 ? Self.signedYen(unrealized) : "—")
+                    .monospacedDigit()
+                    .foregroundStyle(Self.changeColor(unrealized))
+                Text(position != 0 ? Self.signedYen(marginProfit) : "—")
+                    .monospacedDigit()
+                    .foregroundStyle(Self.changeColor(marginProfit))
+            }
+            GridRow {
+                Text("余力").foregroundStyle(.secondary)
+                Text(Self.yen(run.cash)).monospacedDigit()
+                Text(Self.yen(game.marginBuyingPower(of: run))).monospacedDigit()
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    /// 「現物｜信用」の切り替え。信用はリワード広告で解放するまで鍵が掛かっている
+    private var tradeModePicker: some View {
+        HStack(spacing: 2) {
+            modeButton(selected: tradeMode == .cash) {
+                tradeMode = .cash
+            } label: {
+                Text("現物")
+            }
+            modeButton(selected: tradeMode == .margin) {
+                if marginUnlocked {
+                    tradeMode = .margin
+                } else {
+                    showsMarginWarning = true
+                }
+            } label: {
+                if marginUnlocked {
+                    Text("信用（\(SurvivalRules.marginLeverage.formatted())倍）")
+                } else {
+                    Label("信用（\(SurvivalRules.marginLeverage.formatted())倍）", systemImage: "lock.fill")
+                }
+            }
+            .disabled(isPresentingMarginAd)
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.12)))
+    }
+
+    private func modeButton<L: View>(selected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
+        Button(action: action) {
+            label()
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(selected ? Color(uiColor: .systemBackground) : .clear)
+                        .shadow(color: .black.opacity(selected ? 0.12 : 0), radius: 2, y: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func orderPanel(run: SurvivalRun) -> some View {
+        let isMargin = tradeMode == .margin && marginUnlocked
+        let position = run.marginShares
+        let openLots = game.marginOpenLots(of: run)
+        // 信用は「反対の建玉の決済分＋余力で新しく建てられる分」まで。約定時に余力で切り詰める
+        let maxBuy = isMargin
+            ? (position < 0 ? -position / SurvivalRules.lotSize : 0) + openLots
+            : game.maxBuyLots(of: run)
+        let maxSell = isMargin
+            ? (position > 0 ? position / SurvivalRules.lotSize : 0) + openLots
+            : run.shares / SurvivalRules.lotSize
         let upperLots = max(1, max(maxBuy, maxSell))
+        let buyTitle: LocalizedStringKey = isMargin ? (position < 0 ? "買い戻し" : "信用買い") : "買う"
+        let sellTitle: LocalizedStringKey = isMargin ? (position > 0 ? "返済売り" : "空売り") : "売る"
+
         return VStack(spacing: 8) {
+            tradeModePicker
             HStack {
                 Stepper(value: $lots, in: 1...upperLots) {
                     Text("数量 \(lots * SurvivalRules.lotSize)株")
                         .font(.subheadline.monospacedDigit())
                 }
                 // 1回押すと最大、もう一度押すと100株に戻す。
-                // 最大は「買える最大」と「持ち株すべて」の大きい方。買うときは買える分だけ、売るときは持ち株までに収まる
+                // 最大は買い・売りで大きい方。約定時に買える分・持ち株・余力までに収まる
                 Button {
                     lots = lots >= upperLots ? 1 : upperLots
                 } label: {
@@ -470,18 +636,18 @@ struct SurvivalView: View {
             }
             HStack(spacing: 8) {
                 Button {
-                    game.perform(.buy(lots: lots))
+                    game.perform(isMargin ? .marginBuy(lots: lots) : .buy(lots: lots))
                 } label: {
-                    Text("買う").frame(maxWidth: .infinity, minHeight: 36)
+                    Text(buyTitle).frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Self.upColor)
                 .disabled(maxBuy == 0)
 
                 Button {
-                    game.perform(.sell(lots: lots))
+                    game.perform(isMargin ? .marginSell(lots: lots) : .sell(lots: lots))
                 } label: {
-                    Text("売る").frame(maxWidth: .infinity, minHeight: 36)
+                    Text(sellTitle).frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Self.downColor)
@@ -548,6 +714,12 @@ struct SurvivalView: View {
             return String(localized: "銘柄を変えました。前の銘柄は\(name)（\(ticker)）でした", comment: "サバイバル: 銘柄を変えた")
         case .insufficientCash:
             return String(localized: "始値が上がり、資金が足りず買えませんでした", comment: "サバイバル: 資金不足で約定しなかった")
+        case .marginBought(let shares, let price):
+            return String(localized: "信用で\(shares)株を\(Self.price(price))で買いました", comment: "サバイバル: 信用買い・買い戻しの約定")
+        case .marginSold(let shares, let price):
+            return String(localized: "信用で\(shares)株を\(Self.price(price))で売りました", comment: "サバイバル: 空売り・返済売りの約定")
+        case .insufficientMargin:
+            return String(localized: "信用余力が足りず、注文できませんでした", comment: "サバイバル: 信用余力不足で約定しなかった")
         }
     }
 }
@@ -666,7 +838,9 @@ private struct SurvivalStageResultView: View {
                                 Text(SurvivalMarket.displayDate(stock.days[trade.index]))
                                     .foregroundStyle(.secondary)
                                     .fixedSize()
-                                Text(trade.side == .buy ? "買い" : "売り")
+                                Text(trade.isMargin == true
+                                     ? (trade.side == .buy ? "信用買" : "信用売")
+                                     : (trade.side == .buy ? "買い" : "売り"))
                                     .foregroundStyle(trade.side == .buy ? SurvivalView.upColor : SurvivalView.downColor)
                                 Spacer()
                                 Text("\(trade.shares)株 × \(SurvivalView.price(trade.price))")

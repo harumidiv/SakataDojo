@@ -159,6 +159,7 @@ struct ContentView: View {
     @StateObject private var adConsentManager: AdConsentManager
     @StateObject private var interstitialAdManager: InterstitialAdManager
     @StateObject private var rewardedAdManager: RewardedAdManager
+    @StateObject private var marginUnlockAdManager: RewardedAdManager
     @StateObject private var studyNativeAds: StudyNativeAdManager
     @StateObject private var gameCenter = GameCenterManager()
     @State private var allPatterns: [QuizPattern] = []
@@ -210,7 +211,12 @@ struct ContentView: View {
         self.adRemoval = adRemoval
         _adConsentManager = StateObject(wrappedValue: AdConsentManager(adRemoval: adRemoval))
         _interstitialAdManager = StateObject(wrappedValue: InterstitialAdManager(adRemoval: adRemoval))
-        _rewardedAdManager = StateObject(wrappedValue: RewardedAdManager(adRemoval: adRemoval))
+        _rewardedAdManager = StateObject(wrappedValue: RewardedAdManager(adRemoval: adRemoval, placement: .signalAnswer))
+        _marginUnlockAdManager = StateObject(wrappedValue: RewardedAdManager(
+            adRemoval: adRemoval,
+            placement: .marginUnlock,
+            isNeeded: { !UserDefaults.standard.bool(forKey: SurvivalGame.marginUnlockedKey) }
+        ))
         _studyNativeAds = StateObject(wrappedValue: StudyNativeAdManager(adRemoval: adRemoval))
     }
 
@@ -406,11 +412,13 @@ struct ContentView: View {
                 if adConsentManager.canRequestAds {
                     interstitialAdManager.loadAd()
                     rewardedAdManager.loadAd()
+                    marginUnlockAdManager.loadAd()
                     studyNativeAds.loadAdsIfNeeded()
                 }
             } else {
                 interstitialAdManager.discardCachedAd()
                 rewardedAdManager.discardCachedAd()
+                marginUnlockAdManager.discardCachedAd()
                 studyNativeAds.discardAds()
             }
         }
@@ -418,6 +426,7 @@ struct ContentView: View {
             if canRequestAds {
                 interstitialAdManager.loadAd()
                 rewardedAdManager.loadAd()
+                marginUnlockAdManager.loadAd()
                 studyNativeAds.loadAdsIfNeeded()
             }
         }
@@ -521,7 +530,8 @@ struct ContentView: View {
 
             SurvivalView(
                 onShowLeaderboards: { gameCenter.showLeaderboards() },
-                rewardedAds: rewardedAdManager
+                rewardedAds: rewardedAdManager,
+                marginUnlockAds: marginUnlockAdManager
             )
                 .tabItem { Label("サバイバル", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(AppTab.survival)

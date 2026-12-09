@@ -3,15 +3,27 @@ import Foundation
 import GoogleMobileAds
 import UserMessagingPlatform
 
-/// サバイバルで「答えを見る」ときのリワード広告。
+/// サバイバルのリワード広告（「答えを見る」と「信用取引の解放」で、広告ユニットを分けて1つずつ持つ）。
 /// 広告を出せないとき（広告削除の購入者・同意なし・読み込み失敗）は、広告なしで報酬を渡して練習の邪魔をしない。
 @MainActor
 final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDelegate {
+    enum Placement {
+        /// サインの答え（パターン名）を見る
+        case signalAnswer
+        /// 信用取引を解放する
+        case marginUnlock
+
+        var adUnitID: String {
 #if DEBUG
-    private static let adUnitID = "ca-app-pub-3940256099942544/1712485313"
+            return "ca-app-pub-3940256099942544/1712485313"
 #else
-    private static let adUnitID = "ca-app-pub-8522231452310619/4762109069"
+            switch self {
+            case .signalAnswer: return "ca-app-pub-8522231452310619/4762109069"
+            case .marginUnlock: return "ca-app-pub-8522231452310619/6750067440"
+            }
 #endif
+        }
+    }
 
     /// リワード広告は読み込みから 1 時間で失効するため、少し余裕を持たせて破棄する
     private static let adExpirationInterval: TimeInterval = 55 * 60
@@ -20,11 +32,26 @@ final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDele
     private var loadedAt: Date?
     private var isLoading = false
     private var didEarnReward = false
-    private var completion: ((Bool) -> Void)?
-    private let adRemoval: AdRemovalSubscription
+    enum Outcome {
+        /// 最後まで見た（または広告削除・同意なしで広告を出さずに報酬を渡す）
+        case earned
+        /// 途中で閉じた
+        case notEarned
+        /// 広告を読み込めていない・表示に失敗した
+        case unavailable
+    }
 
-    init(adRemoval: AdRemovalSubscription) {
+    private var completion: ((Outcome) -> Void)?
+    private var didFailToPresent = false
+    private let adRemoval: AdRemovalSubscription
+    private let adUnitID: String
+    /// false のあいだは読み込まない（信用取引を解放済みなら、その広告はもう要らない）
+    private let isNeeded: () -> Bool
+
+    init(adRemoval: AdRemovalSubscription, placement: Placement, isNeeded: @escaping () -> Bool = { true }) {
         self.adRemoval = adRemoval
+        self.adUnitID = placement.adUnitID
+        self.isNeeded = isNeeded
         super.init()
     }
 
@@ -39,7 +66,7 @@ final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDele
     }
 
     func loadAd() {
-        guard adRemoval.access == .free, ConsentInformation.shared.canRequestAds else { return }
+        guard adRemoval.access == .free, ConsentInformation.shared.canRequestAds, isNeeded() else { return }
         discardExpiredAd()
         guard rewardedAd == nil, !isLoading else { return }
         isLoading = true
@@ -50,7 +77,7 @@ final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDele
             guard adRemoval.access == .free else { return }
 
             do {
-                let ad = try await RewardedAd.load(with: Self.adUnitID, request: Request())
+                let ad = try await RewardedAd.load(with: adUnitID, request: Request())
                 guard adRemoval.access == .free else { return }
                 ad.fullScreenContentDelegate = self
                 rewardedAd = ad
@@ -61,23 +88,24 @@ final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDele
         }
     }
 
-    /// 広告を出し、閉じたあとに報酬を渡すかどうかを返す。
-    /// 最後まで見ずに閉じたら false。広告を出せないときは広告なしで true を返す
-    func present(completion: @escaping (Bool) -> Void) {
+    /// 広告を出し、閉じたあとに結果を返す。
+    /// 広告削除の購入者と、広告の同意がなく広告を出せない人には、広告なしで .earned を返す
+    func present(completion: @escaping (Outcome) -> Void) {
         guard self.completion == nil else { return }
         guard adRemoval.access == .free, ConsentInformation.shared.canRequestAds else {
-            completion(true)
+            completion(.earned)
             return
         }
         discardExpiredAd()
         guard let rewardedAd else {
-            completion(true)
+            completion(.unavailable)
             loadAd()
             return
         }
 
         self.completion = completion
         didEarnReward = false
+        didFailToPresent = false
         discardCachedAd()
         rewardedAd.present(from: nil) { [weak self] in
             self?.didEarnReward = true
@@ -95,8 +123,7 @@ final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDele
         didFailToPresentFullScreenContentWithError error: Error
     ) {
         print("Failed to present rewarded ad: \(error.localizedDescription)")
-        // 出せなかったのはユーザーのせいではないので、答えは見せる
-        didEarnReward = true
+        didFailToPresent = true
         finishPresentation()
     }
 
@@ -106,10 +133,11 @@ final class RewardedAdManager: NSObject, ObservableObject, FullScreenContentDele
 
     private func finishPresentation() {
         let action = completion
-        let earned = didEarnReward
+        let outcome: Outcome = didFailToPresent ? .unavailable : (didEarnReward ? .earned : .notEarned)
         completion = nil
         didEarnReward = false
-        action?(earned)
+        didFailToPresent = false
+        action?(outcome)
         loadAd()
     }
 }
