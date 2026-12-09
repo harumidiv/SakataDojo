@@ -67,9 +67,16 @@ struct SurvivalView: View {
                     }
                 }
             }
-            .navigationTitle("サバイバル")
+            .navigationTitle("実チャートで仮想トレード")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Label("実チャートで仮想トレード", systemImage: "chart.line.uptrend.xyaxis")
+                        .labelStyle(.titleAndIcon)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
                 if !showsTitle, let run = game.run {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
@@ -168,54 +175,41 @@ struct SurvivalView: View {
 
     private var introScreen: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Image(systemName: "chart.line.uptrend.xyaxis")
-                        .font(.system(size: 44))
-                        .foregroundStyle(.orange)
-                        .accessibilityHidden(true)
-                    Text("実チャートで仮想トレード")
-                        .font(.title2.bold())
-                    Text("過去の日本株チャートを1日ずつ進めながら売買します。銘柄名と日付は、その銘柄の取引が終わるまで隠されています。")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-
+            VStack(spacing: 16) {
                 if hasContinuableRun, let run = game.run {
-                    currentGameCard(run)
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    ruleRow("yensign.circle", "初期資金 \(Self.yen(SurvivalRules.initialCash))でスタート")
-                    ruleRow("calendar", "1銘柄 \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済し、次の銘柄へ")
-                    ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
-                    ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（どのパターンかは自分で考えるか、答えを見て確認）")
-                    ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
-                    if marginUnlocked {
-                        ruleRow("lock.open", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）が使えます")
-                    } else {
-                        ruleRow("lock", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）は、ロックを外すと使えます")
+                    // 続きがあるときは、今の資産・最高資産・ランキングを一番上にまとめて見せる
+                    dashboardCard(run)
+                } else {
+                    VStack(spacing: 8) {
+                        Text("過去の日本株チャートを1日ずつ進めながら売買します。銘柄名と日付は、その銘柄の取引が終わるまで隠されています。")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                     }
-                    ruleRow("heart.slash", "総資産が\(Self.yen(SurvivalRules.gameOverLine))を下回るとゲームオーバー")
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
-
-                if bestAssets > 0 {
-                    recordTile(title: "最高資産", value: Self.yen(bestAssets))
+                    recordCard
                 }
 
-                Button {
-                    if !onShowLeaderboards() {
-                        showsGameCenterSignInHelp = true
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("遊び方")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 12) {
+                        ruleRow("yensign.circle", "初期資金 \(Self.yen(SurvivalRules.initialCash))でスタート")
+                        ruleRow("calendar", "1銘柄 \(SurvivalRules.stageDays)営業日。終わると持ち株は終値で決済し、次の銘柄へ")
+                        ruleRow("arrow.right.circle", "注文は翌営業日の始値で約定（\(SurvivalRules.lotSize)株単位）")
+                        ruleRow("lightbulb", "酒田五法のサインが出たら知らせます（どのパターンかは自分で考えるか、答えを見て確認）")
+                        ruleRow("arrow.triangle.2.circlepath", "合わない銘柄はメニューからいつでも変えられます")
+                        if marginUnlocked {
+                            ruleRow("lock.open", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）が使えます")
+                        } else {
+                            ruleRow("lock", "信用取引（\(SurvivalRules.marginLeverage.formatted())倍・空売り）は、ロックを外すと使えます")
+                        }
+                        ruleRow("heart.slash", "総資産が\(Self.yen(SurvivalRules.gameOverLine))を下回るとゲームオーバー")
                     }
-                } label: {
-                    Label("最高資産ランキング", systemImage: "trophy.fill")
-                        .frame(maxWidth: .infinity, minHeight: 36)
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
                 }
-                .buttonStyle(.bordered)
             }
             .frame(maxWidth: 600)
             .padding(20)
@@ -276,38 +270,101 @@ struct SurvivalView: View {
     }
 
     /// タイトルに出す、進行中のゲームの状況
-    private func currentGameCard(_ run: SurvivalRun) -> some View {
+    /// 続きのゲームがあるときのタイトル上部。今の資産を大きく出し、最高資産との差をゲージで見せる
+    private func dashboardCard(_ run: SurvivalRun) -> some View {
         let assets = game.totalAssets(of: run)
         let change = assets - SurvivalRules.initialCash
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("プレイ中のゲーム")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        let rate = change / SurvivalRules.initialCash
+        let best = max(bestAssets, SurvivalRules.initialCash)
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Self.yen(assets))
-                    .font(.title2.bold().monospacedDigit())
+                Text("プレイ中のゲーム")
                 Spacer()
-                Text("初期資金から \(Self.signedYen(change))")
-                    .font(.caption.monospacedDigit())
+                Group {
+                    if run.isStageFinished {
+                        Text("取引終了。次の銘柄へ")
+                    } else if run.marginShares != 0 {
+                        Text("残り\(run.remainingDays)営業日・信用\(run.marginShares > 0 ? String(localized: "買建") : String(localized: "売建"))\(abs(run.marginShares))株")
+                    } else if run.shares > 0 {
+                        Text("残り\(run.remainingDays)営業日・\(run.shares)株保有")
+                    } else {
+                        Text("残り\(run.remainingDays)営業日")
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.yen(assets))
+                    .font(.system(size: 32, weight: .heavy).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("初期資金から \(Self.signedYen(change))（\(rate.formatted(.percent.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))))")
+                    .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Self.changeColor(change))
             }
-            Group {
-                if run.isStageFinished {
-                    Text("取引終了。次の銘柄へ進めます")
-                } else if run.marginShares != 0 {
-                    Text("残り\(run.remainingDays)営業日・信用\(run.marginShares > 0 ? String(localized: "買建") : String(localized: "売建"))\(abs(run.marginShares))株")
-                } else if run.shares > 0 {
-                    Text("残り\(run.remainingDays)営業日・\(run.shares)株保有")
-                } else {
-                    Text("残り\(run.remainingDays)営業日")
+
+            VStack(spacing: 4) {
+                HStack {
+                    if assets >= best {
+                        Text("最高資産を更新中！")
+                            .foregroundStyle(.orange)
+                            .bold()
+                        Spacer()
+                    } else {
+                        Text("最高資産まで")
+                        Spacer()
+                        Text("あと\(Self.yen(best - assets))").monospacedDigit()
+                    }
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                ProgressView(value: min(1, max(0, assets / best)))
+                    .tint(.orange)
+                    .accessibilityHidden(true)
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+
+            Divider()
+
+            bestAndRankingRow
         }
-        .padding()
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.orange.opacity(0.12)))
+    }
+
+    /// 続きのゲームがないとき（未プレイ・ゲームオーバー後）の記録
+    private var recordCard: some View {
+        bestAndRankingRow
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Color.secondary.opacity(0.08)))
+    }
+
+    private var bestAndRankingRow: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("最高資産")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(bestAssets > 0 ? Self.yen(bestAssets) : "—")
+                    .font(.headline.monospacedDigit())
+            }
+            Spacer()
+            Button {
+                if !onShowLeaderboards() {
+                    showsGameCenterSignInHelp = true
+                }
+            } label: {
+                Label("ランキング", systemImage: "trophy.fill")
+                    .font(.subheadline)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel("最高資産ランキング")
+        }
     }
 
     private func ruleRow(_ systemImage: String, _ text: LocalizedStringKey) -> some View {
@@ -316,16 +373,6 @@ struct SurvivalView: View {
         } icon: {
             Image(systemName: systemImage).foregroundStyle(.orange)
         }
-    }
-
-    private func recordTile(title: LocalizedStringKey, value: String) -> some View {
-        VStack(spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.headline.monospacedDigit())
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.08)))
     }
 
     // MARK: - プレイ画面
