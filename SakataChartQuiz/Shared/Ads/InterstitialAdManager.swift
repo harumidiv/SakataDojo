@@ -5,11 +5,24 @@ import UserMessagingPlatform
 
 @MainActor
 final class InterstitialAdManager: NSObject, ObservableObject, FullScreenContentDelegate {
+    /// 広告を出す場所ごとに広告ユニットを分ける
+    enum Placement {
+        /// クイズの結果画面へ進むとき
+        case quizResult
+        /// サバイバルで銘柄が変わるとき
+        case survivalStockChange
+
+        var adUnitID: String {
 #if DEBUG
-    private static let adUnitID = "ca-app-pub-3940256099942544/4411468910"
+            return "ca-app-pub-3940256099942544/4411468910"
 #else
-    private static let adUnitID = "ca-app-pub-8522231452310619/5943546026"
+            switch self {
+            case .quizResult: return "ca-app-pub-8522231452310619/5943546026"
+            case .survivalStockChange: return "ca-app-pub-8522231452310619/1753017944"
+            }
 #endif
+        }
+    }
 
     /// インタースティシャル広告は読み込みから 1 時間で失効するため、少し余裕を持たせて破棄する
     private static let adExpirationInterval: TimeInterval = 55 * 60
@@ -19,9 +32,11 @@ final class InterstitialAdManager: NSObject, ObservableObject, FullScreenContent
     private var isLoading = false
     private var dismissalAction: (() -> Void)?
     private let adRemoval: AdRemovalSubscription
+    private let adUnitID: String
 
-    init(adRemoval: AdRemovalSubscription) {
+    init(adRemoval: AdRemovalSubscription, placement: Placement = .quizResult) {
         self.adRemoval = adRemoval
+        self.adUnitID = placement.adUnitID
         super.init()
     }
 
@@ -43,7 +58,7 @@ final class InterstitialAdManager: NSObject, ObservableObject, FullScreenContent
 
             do {
                 let ad = try await InterstitialAd.load(
-                    with: Self.adUnitID,
+                    with: adUnitID,
                     request: Request()
                 )
                 guard adRemoval.access == .free else { return }
