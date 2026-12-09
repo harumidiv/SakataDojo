@@ -108,7 +108,8 @@ struct SurvivalView: View {
                     }
                 }
             }
-            .confirmationDialog("銘柄を変えますか？", isPresented: $showsSkipConfirmation, titleVisibility: .visible) {
+            .alert("銘柄を変えますか？", isPresented: $showsSkipConfirmation) {
+                Button("キャンセル", role: .cancel) {}
                 Button("銘柄を変える") {
                     lots = 1
                     game.skipStock()
@@ -122,14 +123,16 @@ struct SurvivalView: View {
                     Text("別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
                 }
             }
-            .confirmationDialog("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsRestartConfirmation, titleVisibility: .visible) {
+            // 吹き出しではなく、画面中央のダイアログで確認する
+            .alert("\(SurvivalView.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsRestartConfirmation) {
+                Button("キャンセル", role: .cancel) {}
                 Button("再スタート", role: .destructive) {
                     lots = 1
                     game.restartRun()
                     showsTitle = false
                 }
             } message: {
-                Text("今のゲームは終了し、初期資金からやり直します。最高資産の記録は残ります。")
+                Text(Self.restartWarning)
             }
         }
         .task { await game.loadIfNeeded() }
@@ -252,14 +255,15 @@ struct SurvivalView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(.tint)
                         .background(Color(uiColor: .systemGray5), in: Capsule())
-                        .confirmationDialog("\(Self.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsTitleRestartConfirmation, titleVisibility: .visible) {
+                        .alert("\(Self.yen(SurvivalRules.initialCash))から再スタートしますか？", isPresented: $showsTitleRestartConfirmation) {
+                            Button("キャンセル", role: .cancel) {}
                             Button("再スタート", role: .destructive) {
                                 lots = 1
                                 game.restartRun()
                                 showsTitle = false
                             }
                         } message: {
-                            Text("今のゲームは終了し、初期資金からやり直します。最高資産の記録は残ります。")
+                            Text(Self.restartWarning)
                         }
                     }
                 } else {
@@ -758,6 +762,9 @@ struct SurvivalView: View {
     static func changeColor(_ value: Double) -> Color {
         value > 0 ? upColor : (value < 0 ? downColor : .secondary)
     }
+
+    /// 再スタートの確認で、消えるものと残るものをはっきり伝える
+    static let restartWarning: LocalizedStringKey = "今のゲームのデータ（現金・持ち株・信用の建玉・進み具合）はすべて消え、元に戻せません。最高資産の記録だけは残ります。"
 
     static func yen(_ value: Double) -> String {
         let rounded = Int(value.rounded())

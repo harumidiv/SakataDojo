@@ -8093,7 +8093,36 @@
     "人物を知ろう" : {
 
     },
+    "今のゲームのデータ（現金・持ち株・信用の建玉・進み具合）はすべて消え、元に戻せません。最高資産の記録だけは残ります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "All data for this run (cash, shares, margin positions and progress) will be deleted and can’t be restored. Only your Peak Assets record will be kept."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 게임의 데이터(현금, 보유 주식, 신용 포지션, 진행 상황)가 모두 삭제되며 되돌릴 수 없습니다. 최고 자산 기록만 유지됩니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Toàn bộ dữ liệu của ván hiện tại (tiền mặt, cổ phiếu đang nắm giữ, vị thế ký quỹ và tiến độ) sẽ bị xóa và không thể khôi phục. Chỉ kỷ lục tài sản được giữ lại."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "目前遊戲的所有資料（現金、持股、信用交易部位及進度）都會被刪除，且無法復原。只會保留最高資產紀錄。"
+          }
+        }
+      }
+    },
     "今のゲームは終了し、初期資金からやり直します。最高資産の記録は残ります。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
