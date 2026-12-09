@@ -7,6 +7,8 @@ struct SurvivalStageResultView: View {
     let market: SurvivalMarket
     let onNext: () -> Void
     let onRestart: () -> Void
+    /// 最後に効果音を鳴らした取引終了。タブを切り替えて戻ったときや「続きから」で同じ結果を開き直したときに鳴らし直さない
+    @AppStorage("survivalResultSoundID") private var lastSoundID = ""
 
     var body: some View {
         let change = run.cash - run.stageStartAssets
@@ -127,6 +129,9 @@ struct SurvivalStageResultView: View {
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
         .onAppear {
+            let id = "\(run.ticker)-\(run.stageStart)-\(run.totalDays)"
+            guard lastSoundID != id else { return }
+            lastSoundID = id
             SoundEffectPlayer.shared.play(change >= 0 && !run.isGameOver ? .correct : .wrong)
         }
     }
