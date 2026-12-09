@@ -422,6 +422,12 @@ struct CandlestickBasicsView: View {
             Button {
                 if isLastPage {
                     isFinished = true
+                    if let selectedTopic {
+                        let finished = QuizAchievement.insert(selectedTopic.rawValue, intoSetAt: QuizAchievement.finishedBasicsKey)
+                        if Set(BasicsTopic.allCases.map(\.rawValue)).isSubset(of: finished) {
+                            QuizAchievement.earn(.basicsComplete)
+                        }
+                    }
                 } else {
                     pageIndex += 1
                 }

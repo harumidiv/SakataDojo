@@ -132,9 +132,14 @@ extension ContentView {
         // 日付をまたいで回答しても、開始した日の分として記録する
         let day = DailyChallenge.dayKey(for: dailyStartDate)
         guard dailyLastCompletedDay != day else { return }
-        dailyStreak = dailyLastCompletedDay == DailyChallenge.previousDayKey(of: dailyStartDate)
-            ? dailyStreak + 1
-            : 1
+        let continues = dailyLastCompletedDay == DailyChallenge.previousDayKey(of: dailyStartDate)
+        dailyStreak = continues ? dailyStreak + 1 : 1
+        // 実績の連続日数は 2.0.0 から数え始める（それより前から続いている分は数えない）
+        let defaults = UserDefaults.standard
+        let achievementStreak = continues ? defaults.integer(forKey: QuizAchievement.dailyStreakKey) + 1 : 1
+        defaults.set(achievementStreak, forKey: QuizAchievement.dailyStreakKey)
+        if achievementStreak >= 7 { QuizAchievement.earn(.daily7) }
+        if achievementStreak >= 30 { QuizAchievement.earn(.daily30) }
         dailyBestStreak = max(dailyBestStreak, dailyStreak)
         dailyLastCompletedDay = day
         dailyLastResults = questionResults.map { $0.isCorrect ? "1" : "0" }.joined()

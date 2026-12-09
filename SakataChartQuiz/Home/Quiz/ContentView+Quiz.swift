@@ -451,9 +451,11 @@ extension ContentView {
                 currentStreak = 0
             }
             recordResult(patternName: pattern.pattern, correct: correct)
+            checkAnswerAchievements(pattern: pattern, correct: correct)
         }
 
         if isLastQuestion {
+            checkQuizCompletionAchievements()
             isIncorrectResultsExpanded = !incorrectQuestionResults.isEmpty
             isCorrectResultsExpanded = incorrectQuestionResults.isEmpty && !correctQuestionResults.isEmpty
             if isDailyChallenge { completeDailyChallenge() }
@@ -487,6 +489,40 @@ extension ContentView {
         showAnswer = false
         selectedAnswer = nil
         pickRandom()
+    }
+
+    /// 1問答えたあとの実績（連続正解・全パターン・弱点強化モードの解放）
+    func checkAnswerAchievements(pattern: QuizPattern, correct: Bool) {
+        if correct {
+            for tier in QuizAchievement.streakTiers where currentStreak >= tier.streak {
+                QuizAchievement.earn(tier.achievement)
+            }
+            let correctPatterns = QuizAchievement.insert(pattern.pattern, intoSetAt: QuizAchievement.correctPatternsKey)
+            let allIDs = Set(allPatterns.map(\.pattern))
+            if !allIDs.isEmpty, allIDs.isSubset(of: correctPatterns) {
+                QuizAchievement.earn(.allPatterns)
+            }
+        } else if patternMistakes.values.reduce(0, +) >= 50 {
+            // ホーム画面の「あと○問ミスで弱点強化モード解放」と同じ条件
+            QuizAchievement.earn(.weaknessUnlock)
+        }
+    }
+
+    /// クイズを最後まで解いたときの実績（初クリア・全問正解・デイリー）
+    func checkQuizCompletionAchievements() {
+        QuizAchievement.earn(.firstQuiz)
+        let isPerfect = questionNumber > 0 && correctCount == questionNumber
+        if isDailyChallenge {
+            QuizAchievement.earn(.dailyFirst)
+            if isPerfect { QuizAchievement.earn(.dailyPerfect) }
+            return
+        }
+        guard isPerfect, let questionLimit else { return }
+        if questionLimit >= 10 { QuizAchievement.earn(.perfect10) }
+        if questionLimit >= 30 { QuizAchievement.earn(.perfect30) }
+        if questionLimit >= 10, quizMode == .patternName, quizChartSource == .examples {
+            QuizAchievement.earn(.perfectExamples)
+        }
     }
 
     func saveQuestionResult(pattern: QuizPattern, isCorrect: Bool) {
