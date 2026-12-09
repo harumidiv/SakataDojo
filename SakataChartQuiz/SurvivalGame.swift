@@ -126,6 +126,24 @@ final class SurvivalGame {
 
     var bestAssets: Double { UserDefaults.standard.double(forKey: Self.bestAssetsKey) }
 
+    /// false なら進行中のゲームを保存しない（プレビュー用）
+    private let persists: Bool
+
+    init(persists: Bool = true) {
+        self.persists = persists
+    }
+
+#if DEBUG
+    /// プレビュー用：好きな相場データと進行状態のゲームを作る。保存はしない
+    static func preview(market: SurvivalMarket, run: SurvivalRun?) -> SurvivalGame {
+        let game = SurvivalGame(persists: false)
+        game.market = market
+        game.run = run
+        game.loadState = .loaded
+        return game
+    }
+#endif
+
     var stock: SurvivalMarket.Stock? {
         guard let run else { return nil }
         return market?.stock(ticker: run.ticker)
@@ -356,10 +374,12 @@ final class SurvivalGame {
     }
 
     private func recordBest(assets: Double) {
+        guard persists else { return }
         UserDefaults.standard.set(max(bestAssets, assets), forKey: Self.bestAssetsKey)
     }
 
     private func save() {
+        guard persists else { return }
         let defaults = UserDefaults.standard
         if let run, let data = try? JSONEncoder().encode(run) {
             defaults.set(data, forKey: Self.runKey)

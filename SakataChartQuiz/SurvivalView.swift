@@ -31,6 +31,37 @@ struct SurvivalView: View {
     @State private var showsTitleRestartConfirmation = false
     @AppStorage(SurvivalGame.bestAssetsKey) private var bestAssets: Double = 0
 
+    init(
+        onShowLeaderboards: @escaping () -> Bool,
+        rewardedAds: RewardedAdManager,
+        marginUnlockAds: RewardedAdManager
+    ) {
+        self.onShowLeaderboards = onShowLeaderboards
+        self.rewardedAds = rewardedAds
+        self.marginUnlockAds = marginUnlockAds
+    }
+
+#if DEBUG
+    /// プレビュー用：ゲームの状態と、信用の解放・最高資産を外から渡す。
+    /// 解放状態と最高資産は渡された保存先から読むので、本番の保存データやほかのプレビューと混ざらない
+    init(
+        preview game: SurvivalGame,
+        showsTitle: Bool,
+        tradeMode: SurvivalTradeMode = .cash,
+        store: UserDefaults,
+        adRemoval: AdRemovalSubscription
+    ) {
+        self.onShowLeaderboards = { true }
+        self.rewardedAds = RewardedAdManager(adRemoval: adRemoval, placement: .signalAnswer)
+        self.marginUnlockAds = RewardedAdManager(adRemoval: adRemoval, placement: .marginUnlock)
+        _game = State(initialValue: game)
+        _showsTitle = State(initialValue: showsTitle)
+        _tradeMode = State(initialValue: tradeMode)
+        _marginUnlocked = AppStorage(wrappedValue: false, SurvivalGame.marginUnlockedKey, store: store)
+        _bestAssets = AppStorage(wrappedValue: 0, SurvivalGame.bestAssetsKey, store: store)
+    }
+#endif
+
     var body: some View {
         NavigationStack {
             Group {
