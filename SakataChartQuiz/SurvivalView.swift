@@ -160,6 +160,12 @@ struct SurvivalView: View {
 
     // MARK: - 開始画面
 
+    /// 「続きから」で再開できるゲームがあるか。ゲームオーバーになったゲームは続けられないので含めない
+    private var hasContinuableRun: Bool {
+        guard let run = game.run, game.stock != nil else { return false }
+        return !run.isGameOver
+    }
+
     private var introScreen: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -176,7 +182,7 @@ struct SurvivalView: View {
                         .multilineTextAlignment(.center)
                 }
 
-                if let run = game.run, game.stock != nil {
+                if hasContinuableRun, let run = game.run {
                     currentGameCard(run)
                 }
 
@@ -217,7 +223,8 @@ struct SurvivalView: View {
         }
         .safeAreaInset(edge: .bottom) {
             Group {
-                if game.run != nil {
+                // 続けられるゲームがあるときだけ「続きから」を出す（未プレイ・ゲームオーバー後は詰める）
+                if hasContinuableRun {
                     VStack(spacing: 8) {
                         Button {
                             showsTitle = false
@@ -285,10 +292,7 @@ struct SurvivalView: View {
                     .foregroundStyle(Self.changeColor(change))
             }
             Group {
-                if run.isGameOver {
-                    Text("ゲームオーバー")
-                        .foregroundStyle(.red)
-                } else if run.isStageFinished {
+                if run.isStageFinished {
                     Text("取引終了。次の銘柄へ進めます")
                 } else if run.marginShares != 0 {
                     Text("残り\(run.remainingDays)営業日・信用\(run.marginShares > 0 ? String(localized: "買建") : String(localized: "売建"))\(abs(run.marginShares))株")
