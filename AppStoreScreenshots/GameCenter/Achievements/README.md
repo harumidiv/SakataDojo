@@ -1,5 +1,7 @@
 # サバイバルの Game Center 実績：App Store Connect 登録指示
 
+クイズの実績は [QUIZ.md](QUIZ.md) にあります。
+
 このファイルは、App Store Connect に実績を登録する担当（人または AI）へそのまま渡せる指示書です。
 
 ## 作業の指示
@@ -12,7 +14,7 @@ App Store Connect の「酒田道場」アプリで、Game Center の実績を�
 - 「複数回達成可能」は、すべて「いいえ」です。
 - 「非表示」は、`gameOver` だけ「はい」、ほかはすべて「いいえ」です。
 - ローカリゼーションは 5言語すべてで作成してください：日本語 (ja)、英語 (en)、韓国語 (ko)、ベトナム語 (vi)、繁体字中国語 (zh-Hant)。
-- 画像は、全言語で同じものを使います。このフォルダ（`AppStoreScreenshots/GameCenter/Achievements/`）の `<参照名>.png` を使ってください。1024×1024、透過なしの PNG です。
+- 画像は、全言語で同じものを使います。`AppStoreScreenshots/GameCenter/Achievements/Survival/` の `<参照名>.png` を使ってください。1024×1024、透過なしの PNG です。
 - 作成したら、アプリの次のバージョンの「Game Center」欄に 20個すべてを追加してください。実績を初めて使うので、アプリの新しいバージョンと一緒に審査に提出する必要があります。
 - 既存の 3つのランキング（`sakatadojo.leaderboard.*`）は変更しないでください。
 
@@ -20,7 +22,7 @@ App Store Connect の「酒田道場」アプリで、Game Center の実績を�
 
 ポイントの合計は 560 です。
 
-| 参照名 | 実績ID | ポイント | 非表示 | 画像 |
+| 参照名 | 実績ID | ポイント | 非表示 | 画像（Survival/） |
 |---|---|---|---|---|
 | firstTrade | sakatadojo.achievement.survival.firstTrade | 10 | いいえ | firstTrade.png |
 | firstStageClear | sakatadojo.achievement.survival.firstStageClear | 10 | いいえ | firstStageClear.png |

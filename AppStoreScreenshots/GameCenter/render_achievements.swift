@@ -1,6 +1,6 @@
-// Game Center の実績画像（サバイバル）を書き出す。全言語で同じ画像を使えるよう、文字は数字と記号だけにする。
+// Game Center の実績画像を書き出す。全言語で同じ画像を使えるよう、文字は数字と記号だけにする。
 // 使い方: リポジトリのルートで `swift AppStoreScreenshots/GameCenter/render_achievements.swift`
-// 出力: AppStoreScreenshots/GameCenter/Achievements/<実績のrawValue>.png（1024×1024・透過なしの RGB PNG）
+// 出力: AppStoreScreenshots/GameCenter/Achievements/<Survival|Quiz>/<実績のrawValue>.png（1024×1024・透過なしの RGB PNG）
 // Game Center は実績画像を円形に切り抜いて表示するので、絵は中央の円の中に収める。
 import AppKit
 import CoreGraphics
@@ -35,6 +35,7 @@ enum Motif {
 }
 
 struct AchievementSpec {
+    var folder = "Survival"
     let fileName: String
     let ring: NSColor
     let motif: Motif
@@ -63,6 +64,23 @@ let specs: [AchievementSpec] = [
     AchievementSpec(fileName: "signalProfit", ring: neonMagenta, motif: .symbol("sparkles")),
     AchievementSpec(fileName: "gameOver", ring: gray, motif: .symbol("door.left.hand.open")),
     AchievementSpec(fileName: "comeback", ring: neonOrange, motif: .symbol("arrow.uturn.up")),
+
+    // クイズ・デイリー・初心者モード
+    AchievementSpec(folder: "Quiz", fileName: "firstQuiz", ring: neonCyan, motif: .symbol("checkmark.seal.fill")),
+    AchievementSpec(folder: "Quiz", fileName: "basicsComplete", ring: neonCyan, motif: .symbol("graduationcap.fill")),
+    AchievementSpec(folder: "Quiz", fileName: "streak10", ring: bronze, motif: .label("10", symbol: "bolt.fill"), stars: 1),
+    AchievementSpec(folder: "Quiz", fileName: "streak30", ring: silver, motif: .label("30", symbol: "bolt.fill"), stars: 2),
+    AchievementSpec(folder: "Quiz", fileName: "streak50", ring: gold, motif: .label("50", symbol: "bolt.fill"), stars: 3),
+    AchievementSpec(folder: "Quiz", fileName: "streak100", ring: platinum, motif: .label("100", symbol: "bolt.fill"), stars: 5),
+    AchievementSpec(folder: "Quiz", fileName: "perfect10", ring: neonRed, motif: .label("10/10", symbol: "rosette")),
+    AchievementSpec(folder: "Quiz", fileName: "perfect30", ring: neonRed, motif: .label("30/30", symbol: "rosette")),
+    AchievementSpec(folder: "Quiz", fileName: "perfectExamples", ring: neonMagenta, motif: .symbol("scope")),
+    AchievementSpec(folder: "Quiz", fileName: "dailyFirst", ring: neonOrange, motif: .symbol("calendar")),
+    AchievementSpec(folder: "Quiz", fileName: "dailyPerfect", ring: neonOrange, motif: .label("5/5", symbol: "calendar")),
+    AchievementSpec(folder: "Quiz", fileName: "daily7", ring: neonOrange, motif: .label("7", symbol: "flame.fill"), stars: 1),
+    AchievementSpec(folder: "Quiz", fileName: "daily30", ring: neonOrange, motif: .label("30", symbol: "flame.fill"), stars: 3),
+    AchievementSpec(folder: "Quiz", fileName: "weaknessUnlock", ring: neonGreen, motif: .symbol("dumbbell.fill")),
+    AchievementSpec(folder: "Quiz", fileName: "allPatterns", ring: neonBlue, motif: .symbol("books.vertical.fill")),
 ]
 
 func withGlow(_ ctx: CGContext, color: NSColor, blur: CGFloat, _ draw: () -> Void) {
@@ -178,10 +196,11 @@ func render(_ spec: AchievementSpec, to url: URL) throws {
     guard CGImageDestinationFinalize(destination) else { throw NSError(domain: "render", code: 3) }
 }
 
-let directory = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     .appendingPathComponent("AppStoreScreenshots/GameCenter/Achievements")
-try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 for spec in specs {
+    let directory = root.appendingPathComponent(spec.folder)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let url = directory.appendingPathComponent("\(spec.fileName).png")
     try render(spec, to: url)
     print("wrote \(url.path)")
