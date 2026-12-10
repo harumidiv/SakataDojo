@@ -26,8 +26,7 @@ struct SurvivalView: View {
     @State var showsNoStockToSwitch = false
     /// 「答えを見る」の広告を表示中（二重に押せないようにする）
     @State var isPresentingRewardedAd = false
-    /// 起動直後はタイトル（今の資産・最高資産・ランキング）を見せ、「続きから」でゲームに戻る
-    @State var showsTitle = true
+    @State var showsGame = false
     @State var tradeMode: SurvivalTradeMode = .cash
     @State var showsMarginWarning = false
     @State var isPresentingMarginAd = false
@@ -65,7 +64,7 @@ struct SurvivalView: View {
         self.interstitialAds = InterstitialAdManager(adRemoval: adRemoval, placement: .survivalStockChange)
         _stockChangeCount = AppStorage(wrappedValue: 0, "survivalStockChangeCount", store: store)
         _game = State(initialValue: game)
-        _showsTitle = State(initialValue: showsTitle)
+        _showsGame = State(initialValue: !showsTitle)
         _tradeMode = State(initialValue: tradeMode)
         _marginUnlocked = AppStorage(wrappedValue: false, SurvivalGame.marginUnlockedKey, store: store)
         _bestAssets = AppStorage(wrappedValue: 0, SurvivalGame.bestAssetsKey, store: store)
@@ -86,92 +85,133 @@ struct SurvivalView: View {
                         description: Text("survival_market.bin がアプリに含まれているか確認してください。")
                     )
                 case .loaded:
-                    if !showsTitle, let run = game.run, let stock = game.stock {
-                        if run.isStageFinished {
-                            SurvivalStageResultView(
-                                run: run,
-                                stock: stock,
-                                market: game.market!,
-                                onNext: {
-                                    changeStock(count: 1) { game.nextStage() }
-                                },
-                                onRestart: {
-                                    lots = 1
-                                    game.restartRun()
-                                }
-                            )
-                        } else {
-                            playScreen(run: run, stock: stock)
-                        }
-                    } else {
-                        introScreen
-                    }
+                    introScreen
                 }
             }
             .navigationTitle("実チャートで仮想トレード")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Label("実チャートで仮想トレード", systemImage: "chart.line.uptrend.xyaxis")
-                        .labelStyle(.titleAndIcon)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                if !showsTitle, game.run != nil {
-                    // タイトルへは、ナビゲーションの戻るボタンで戻る
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            showsTitle = true
-                        } label: {
-                            Image(systemName: "chevron.backward")
-                        }
-                        .accessibilityLabel("タイトルに戻る")
-                    }
-                }
-                if !showsTitle, let run = game.run, !run.isStageFinished {
-                    // 再スタートはタイトル画面からできるので、ゲーム中は銘柄の変更だけを置く
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            showsSkipConfirmation = true
-                        } label: {
-                            Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
-                        }
-                    }
+                    navigationHeading
                 }
             }
-            .alert("銘柄を変えられませんでした", isPresented: $showsNoStockToSwitch) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("今の資金で100株買える別の銘柄がありません。この銘柄で取引を続けてください。")
-            }
-            .alert("銘柄を変えますか？", isPresented: $showsSkipConfirmation) {
-                Button("キャンセル", role: .cancel) {}
-                Button("銘柄を変える") {
-                    // 確認ダイアログが閉じきってから広告を出す（閉じる途中だと表示に失敗する）
-                    changeStock(count: 2, adDelay: 0.5) {
-                        let changed = game.skipStock()
-                        if !changed {
-                            // 確認ダイアログが閉じきってから出す
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showsNoStockToSwitch = true }
-                        }
-                        return changed
-                    }
-                }
-            } message: {
-                if let run = game.run, run.marginShares != 0 {
-                    Text("持ち株と信用の建玉は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
-                } else if let run = game.run, run.shares > 0 {
-                    Text("持ち株（\(run.shares)株）は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
-                } else {
-                    Text("別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
-                }
+            .navigationDestination(isPresented: $showsGame) {
+                gameScreen
             }
         }
         .task {
             // 銘柄が変わるときにすぐ出せるよう、タブを開いた時点で広告を読み込んでおく
             interstitialAds.loadAd()
             await game.loadIfNeeded()
+        }
+        .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
+            Button("閉じる", role: .cancel) {}
+        } message: {
+            Text("設定アプリの「Game Center」からサインインすると、ランキングに参加できます。")
+        }
+    }
+
+    private var navigationHeading: some View {
+        Label("実チャートで仮想トレード", systemImage: "chart.line.uptrend.xyaxis")
+            .labelStyle(.titleAndIcon)
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    private var gameScreen: some View {
+        let run = game.run
+        let stock = game.stock
+        let todaySignals: [SurvivalMarket.Signal] = if let run, !run.isStageFinished, let stock {
+            stock.signals(in: run.day...run.day)
+        } else {
+            []
+        }
+        let hasSignal = !todaySignals.isEmpty
+        let title = hasSignal ? Text("酒田五法のサインが出現！") : Text(verbatim: "")
+
+        return Group {
+            if let run, let stock, let market = game.market {
+                if run.isStageFinished {
+                    SurvivalStageResultView(
+                        run: run,
+                        stock: stock,
+                        market: market,
+                        onNext: {
+                            changeStock(count: 1) { game.nextStage() }
+                        },
+                        onRestart: {
+                            lots = 1
+                            game.restartRun()
+                            showsGame = game.stock != nil
+                        }
+                    )
+                } else {
+                    playScreen(run: run, stock: stock, todaySignals: todaySignals)
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(
+            hasSignal ? AnyShapeStyle(Color.orange.opacity(0.17)) : AnyShapeStyle(Material.bar),
+            for: .navigationBar
+        )
+        .toolbarBackgroundVisibility(hasSignal ? .visible : .automatic, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                if hasSignal {
+                    Label {
+                        title
+                    } icon: {
+                        Image(systemName: "lightbulb.fill")
+                            .foregroundStyle(.orange)
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                }
+            }
+            if let run = game.run, !run.isStageFinished {
+                // 再スタートはタイトル画面からできるので、ゲーム中は銘柄の変更だけを置く
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showsSkipConfirmation = true
+                    } label: {
+                        Label("銘柄を変える", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+            }
+        }
+        .alert("銘柄を変えられませんでした", isPresented: $showsNoStockToSwitch) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("今の資金で100株買える別の銘柄がありません。この銘柄で取引を続けてください。")
+        }
+        .alert("銘柄を変えますか？", isPresented: $showsSkipConfirmation) {
+            Button("キャンセル", role: .cancel) {}
+            Button("銘柄を変える") {
+                // 確認ダイアログが閉じきってから広告を出す（閉じる途中だと表示に失敗する）
+                changeStock(count: 2, adDelay: 0.5) {
+                    let changed = game.skipStock()
+                    if !changed {
+                        // 確認ダイアログが閉じきってから出す
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showsNoStockToSwitch = true }
+                    }
+                    return changed
+                }
+            }
+        } message: {
+            if let run = game.run, run.marginShares != 0 {
+                Text("持ち株と信用の建玉は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
+            } else if let run = game.run, run.shares > 0 {
+                Text("持ち株（\(run.shares)株）は今日の終値で決済されます。別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
+            } else {
+                Text("別の銘柄で\(SurvivalRules.stageDays)営業日をやり直します。")
+            }
         }
         .alert("信用取引のリスク", isPresented: $showsMarginWarning) {
             Button(marginUnlockAds.requiresAd ? "広告を見て解放する" : "解放する") {
@@ -202,11 +242,6 @@ struct SurvivalView: View {
             Button("閉じる", role: .cancel) {}
         } message: {
             Text("通信状況を確認して、少し時間をおいてからもう一度お試しください。")
-        }
-        .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
-            Button("閉じる", role: .cancel) {}
-        } message: {
-            Text("設定アプリの「Game Center」からサインインすると、ランキングに参加できます。")
         }
     }
 

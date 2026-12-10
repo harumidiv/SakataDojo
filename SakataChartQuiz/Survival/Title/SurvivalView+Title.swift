@@ -55,7 +55,7 @@ extension SurvivalView {
                 if hasContinuableRun {
                     VStack(spacing: 8) {
                         Button {
-                            showsTitle = false
+                            showsGame = true
                         } label: {
                             Label("続きから", systemImage: "play.fill")
                                 .font(.headline)
@@ -87,7 +87,7 @@ extension SurvivalView {
                             Button("再スタート", role: .destructive) {
                                 lots = 1
                                 game.restartRun()
-                                showsTitle = false
+                                showsGame = game.stock != nil
                             }
                         } message: {
                             Text(Self.restartWarning)
@@ -97,7 +97,7 @@ extension SurvivalView {
                     Button {
                         lots = 1
                         game.startNewRun()
-                        showsTitle = false
+                        showsGame = game.stock != nil
                     } label: {
                         Label("サバイバルを始める", systemImage: "play.fill")
                             .font(.headline)

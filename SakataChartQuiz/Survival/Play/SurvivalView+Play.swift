@@ -1,14 +1,19 @@
 import SwiftUI
 
 extension SurvivalView {
-    func playScreen(run: SurvivalRun, stock: SurvivalMarket.Stock) -> some View {
+    func playScreen(
+        run: SurvivalRun,
+        stock: SurvivalMarket.Stock,
+        todaySignals: [SurvivalMarket.Signal]
+    ) -> some View {
         let windowStart = max(0, run.day - SurvivalRules.historyCount + 1)
         let window = windowStart...run.day
         let candles = stock.candles(in: window)
         let close = stock.close(at: run.day)
         let previousClose = run.day > 0 ? stock.close(at: run.day - 1) : close
         let assets = game.totalAssets(of: run)
-        let todaySignals = stock.signals(in: run.day...run.day)
+        let hasSignal = !todaySignals.isEmpty
+        let tradingDay = "\(stock.ticker):\(run.day)"
 
         return ScrollView {
             VStack(spacing: 12) {
@@ -28,6 +33,16 @@ extension SurvivalView {
 
                     CandlestickChartView(candles: candles, dividerIndex: nil)
                         .frame(height: 240)
+                        .background {
+                            if hasSignal {
+                                GeometryReader { geometry in
+                                    Color.orange.opacity(0.24)
+                                        .frame(width: max(8, geometry.size.width / CGFloat(window.count)))
+                                        .frame(maxWidth: .infinity, alignment: .trailing)
+                                }
+                                .accessibilityHidden(true)
+                            }
+                        }
 
                     SurvivalMarkerStrip(
                         window: window,
@@ -38,7 +53,7 @@ extension SurvivalView {
                     )
                     .frame(height: 16)
 
-                    if !todaySignals.isEmpty {
+                    if hasSignal {
                         // 広告を1回見たら、この銘柄の取引が終わるまでパターン名を出す
                         if run.answersUnlocked == true {
                             signalChips(todaySignals)
@@ -69,7 +84,14 @@ extension SurvivalView {
             orderPanel(run: run)
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
-        .sensoryFeedback(.selection, trigger: run.day)
+        .sensoryFeedback(trigger: tradingDay) { _, _ in
+            hasSignal ? .impact(weight: .medium) : .selection
+        }
+        .onChange(of: tradingDay) {
+            if hasSignal {
+                AccessibilityNotification.Announcement(String(localized: "酒田五法のサインが出現！")).post()
+            }
+        }
     }
 
     func statusHeader(run: SurvivalRun, assets: Double) -> some View {
@@ -116,33 +138,28 @@ extension SurvivalView {
     }
 
     var signalHint: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("酒田五法のサインが出現！", systemImage: "lightbulb.fill")
-                .font(.subheadline.bold())
-                .foregroundStyle(.orange)
-            HStack(spacing: 8) {
-                Button {
-                    isPresentingRewardedAd = true
-                    rewardedAds.present { outcome in
-                        isPresentingRewardedAd = false
-                        // 答えは練習の邪魔をしないよう、広告を出せなかったときも見せる
-                        if outcome != .notEarned { game.unlockAnswers() }
-                    }
-                } label: {
-                    if rewardedAds.requiresAd {
-                        Label("広告を見て答えを見る", systemImage: "play.rectangle.fill")
-                    } else {
-                        Text("答えを見る")
-                    }
+        HStack(spacing: 8) {
+            Button {
+                isPresentingRewardedAd = true
+                rewardedAds.present { outcome in
+                    isPresentingRewardedAd = false
+                    // 答えは練習の邪魔をしないよう、広告を出せなかったときも見せる
+                    if outcome != .notEarned { game.unlockAnswers() }
                 }
-                .font(.caption)
-                .buttonStyle(.bordered)
-                .disabled(isPresentingRewardedAd)
-
-                Text("この銘柄の取引が終わるまで見放題")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            } label: {
+                if rewardedAds.requiresAd {
+                    Label("広告を見て答えを見る", systemImage: "play.rectangle.fill")
+                } else {
+                    Text("答えを見る")
+                }
             }
+            .font(.caption)
+            .buttonStyle(.bordered)
+            .disabled(isPresentingRewardedAd)
+
+            Text("この銘柄の取引が終わるまで見放題")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 

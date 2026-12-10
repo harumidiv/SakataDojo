@@ -6725,6 +6725,7 @@
       }
     },
     "タイトルに戻る" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
