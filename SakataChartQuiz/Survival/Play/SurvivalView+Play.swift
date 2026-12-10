@@ -32,7 +32,7 @@ extension SurvivalView {
                     }
 
                     CandlestickChartView(candles: candles, dividerIndex: nil)
-                        .frame(height: 240)
+                        .frame(height: chartHeight)
                         .background {
                             if hasSignal {
                                 GeometryReader { geometry in
@@ -83,6 +83,7 @@ extension SurvivalView {
         .safeAreaInset(edge: .bottom) {
             orderPanel(run: run)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { playViewportHeight = $0 }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
         .sensoryFeedback(trigger: tradingDay) { _, _ in
             hasSignal ? .impact(weight: .medium) : .selection
@@ -92,6 +93,13 @@ extension SurvivalView {
                 AccessibilityNotification.Announcement(String(localized: "酒田五法のサインが出現！")).post()
             }
         }
+    }
+
+    /// チャートの高さ。iPhone は 240pt のまま。iPad などは画面の縦の長さに合わせて大きくし、下の空白を埋める
+    /// （iPhone Duo の内側の画面は iPad より縦が短いので、固定の高さにすると下のサインや持ち株が注文パネルに隠れる）
+    var chartHeight: CGFloat {
+        guard isRegularWidth else { return 240 }
+        return min(560, max(240, playViewportHeight * 0.4))
     }
 
     func statusHeader(run: SurvivalRun, assets: Double) -> some View {

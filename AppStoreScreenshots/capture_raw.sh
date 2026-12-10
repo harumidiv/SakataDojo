@@ -13,14 +13,21 @@ APP_PATH=${1:?"SakataChartQuiz.app のパスを指定してください"}
 shift
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP_PATH/Info.plist")
 ROOT=$(cd "$(dirname "$0")" && pwd)
+SHOT_TMP=$(mktemp -d)
+trap 'rm -rf "$SHOT_TMP"' EXIT
 
 # rawPrefix:シミュレータ名:ランタイム（iOS 26.3 のシミュレータは繁体字中国語のフォントがなく□になるため iOS 27 系を使う）
+# 普段使いのシミュレータのデータを壊さないよう、撮影専用の端末（Screenshot ...）を使う
+# Duo は内側の画面を開いた端末でしか撮れないので、DUO_DEVICE="iPhone Duo" のように端末名を変えられる
 DEVICES=(
-  "iphone:iPhone 18 Pro:iOS 27.0"
-  "ipad:iPad Pro 13-inch (M5):iOS 27.0"
-  "duo:iPhone Duo:iOS 27.1"
+  "iphone:Screenshot iPhone 17 Pro:iOS 27.0"
+  "ipad:Screenshot iPad Pro 13:iOS 27.0"
+  "duo:${DUO_DEVICE:-Screenshot iPhone Duo}:iOS 27.1"
 )
-STATES=(title direction pattern answer study)
+# survival-play はサバイバルのプレイ画面（DEBUG ビルドで、毎回同じ銘柄・同じ日になる）
+STATES=(title survival-play direction pattern answer study)
+# ONLY_STATES="survival-play" のように指定すると、その画面だけ撮る
+[[ -n ${ONLY_STATES:-} ]] && STATES=(${=ONLY_STATES})
 typeset -A REGION=(ja ja_JP en en_US ko ko_KR zh-Hant zh_TW vi vi_VN)
 if (( $# )); then LOCALES=("$@"); else LOCALES=(ja en ko zh-Hant vi); fi
 
@@ -75,8 +82,11 @@ for entry in $DEVICES; do
       xcrun simctl launch "$udid" "$BUNDLE_ID" \
         -AppleLanguages "($locale)" -AppleLocale "${REGION[$locale]}" \
         "--screenshot-state=$state" >/dev/null
-      sleep 6
-      xcrun simctl io "$udid" screenshot $display_opt "$ROOT/raw/$locale/${prefix}_${state}.png" 2>/dev/null
+      # サバイバルは相場データの読み込みに時間がかかるので長めに待つ
+      if [[ $state == survival* ]]; then sleep 12; else sleep 6; fi
+      # シミュレータの撮影サービスは Documents などに直接書けないことがあるので、一時フォルダに撮ってから移す
+      xcrun simctl io "$udid" screenshot $display_opt "$SHOT_TMP/shot.png" >/dev/null 2>&1
+      mv "$SHOT_TMP/shot.png" "$ROOT/raw/$locale/${prefix}_${state}.png"
       echo "$locale/${prefix}_${state}.png"
     done
     xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true

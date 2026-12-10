@@ -38,6 +38,8 @@ let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 
 let screenshots = [
     ScreenshotSpec(key: "title", accent: NSColor(calibratedRed: 0.23, green: 0.83, blue: 1.00, alpha: 1)),
+    // サバイバル（実チャートで仮想トレード）は新しい目玉なので2枚目に置く
+    ScreenshotSpec(key: "survival-play", accent: NSColor(calibratedRed: 0.40, green: 0.90, blue: 0.45, alpha: 1)),
     ScreenshotSpec(key: "direction", accent: NSColor(calibratedRed: 0.10, green: 0.54, blue: 1.00, alpha: 1)),
     ScreenshotSpec(key: "pattern", accent: NSColor(calibratedRed: 0.96, green: 0.23, blue: 0.76, alpha: 1)),
     ScreenshotSpec(key: "answer", accent: NSColor(calibratedRed: 1.00, green: 0.25, blue: 0.34, alpha: 1)),
@@ -49,11 +51,12 @@ let locales = [
         identifier: "ja",
         brand: "酒田道場  |  ローソク足クイズ",
         copies: [
-            "title": Copy(title: "ローソク足を\nクイズで学ぶ", subtitle: "酒田五法の30パターンを、基本形から実戦チャートまで"),
+            "title": Copy(title: "ローソク足を\nクイズで学ぶ", subtitle: "酒田五法の58パターンを、基本形から実戦チャートまで"),
+            "survival-play": Copy(title: "実チャートで\n仮想トレード", subtitle: "サインを読んで売買し、最高資産を競おう"),
             "direction": Copy(title: "上がる？\n下がる？", subtitle: "チャートを見て、この後の値動きを予想"),
-            "pattern": Copy(title: "30の型を\n4択で覚える", subtitle: "形を見てパターン名を当てるトレーニング"),
+            "pattern": Copy(title: "58の型を\n4択で覚える", subtitle: "形を見てパターン名を当てるトレーニング"),
             "answer": Copy(title: "解説つきで\nすぐ分かる", subtitle: "答えのあとにパターンの意味を確認"),
-            "study": Copy(title: "全30パターンを\n図鑑で復習", subtitle: "チャートつきで、いつでも見返せる")
+            "study": Copy(title: "全58パターンを\n図鑑で復習", subtitle: "チャートつきで、いつでも見返せる")
         ],
         titleFontName: "HiraginoSans-W8",
         bodyFontName: "HiraginoSans-W6",
@@ -63,11 +66,12 @@ let locales = [
         identifier: "en",
         brand: "Sakata Dojo  |  Candlestick Quiz",
         copies: [
-            "title": Copy(title: "Learn Candlestick\nPatterns by Quiz", subtitle: "30 classic Japanese patterns, from basics to real charts"),
+            "title": Copy(title: "Learn Candlestick\nPatterns by Quiz", subtitle: "58 classic Japanese patterns, from basics to real charts"),
+            "survival-play": Copy(title: "Paper Trade\nReal Charts", subtitle: "Buy and sell on signals and climb the asset ranking"),
             "direction": Copy(title: "Up or\nDown?", subtitle: "Read the chart and predict the next move"),
-            "pattern": Copy(title: "Name the Pattern\nin 4 Choices", subtitle: "Train your eye to spot all 30 patterns"),
+            "pattern": Copy(title: "Name the Pattern\nin 4 Choices", subtitle: "Train your eye to spot all 58 patterns"),
             "answer": Copy(title: "Learn Why,\nInstantly", subtitle: "See what each pattern means right after you answer"),
-            "study": Copy(title: "All 30 Patterns\nin One Library", subtitle: "Review every pattern with charts, anytime")
+            "study": Copy(title: "All 58 Patterns\nin One Library", subtitle: "Review every pattern with charts, anytime")
         ],
         titleFontName: nil,
         bodyFontName: nil,
@@ -77,11 +81,12 @@ let locales = [
         identifier: "ko",
         brand: "사카타 도장  |  캔들 퀴즈",
         copies: [
-            "title": Copy(title: "캔들 패턴을\n퀴즈로 배우자", subtitle: "사카타 5법 30가지 패턴을 기본형부터 실전 차트까지"),
+            "title": Copy(title: "캔들 패턴을\n퀴즈로 배우자", subtitle: "사카타 5법 58가지 패턴을 기본형부터 실전 차트까지"),
+            "survival-play": Copy(title: "실제 차트로\n모의 거래", subtitle: "신호를 읽고 매매해 최고 자산에 도전"),
             "direction": Copy(title: "오를까?\n내릴까?", subtitle: "차트를 보고 이후 가격 흐름을 예측"),
-            "pattern": Copy(title: "30가지 패턴을\n4지선다로", subtitle: "모양을 보고 패턴명을 맞히는 트레이닝"),
+            "pattern": Copy(title: "58가지 패턴을\n4지선다로", subtitle: "모양을 보고 패턴명을 맞히는 트레이닝"),
             "answer": Copy(title: "해설로\n바로 이해", subtitle: "정답 후 패턴의 의미를 바로 확인"),
-            "study": Copy(title: "30가지 패턴을\n도감으로 복습", subtitle: "차트와 함께 언제든 다시 보기")
+            "study": Copy(title: "58가지 패턴을\n도감으로 복습", subtitle: "차트와 함께 언제든 다시 보기")
         ],
         titleFontName: "AppleSDGothicNeo-Heavy",
         bodyFontName: "AppleSDGothicNeo-SemiBold",
@@ -91,11 +96,12 @@ let locales = [
         identifier: "zh-Hant",
         brand: "酒田道場  |  K線測驗",
         copies: [
-            "title": Copy(title: "用測驗\n學會K線型態", subtitle: "酒田五法30種型態，從基本型到實戰圖表"),
+            "title": Copy(title: "用測驗\n學會K線型態", subtitle: "酒田五法58種型態，從基本型到實戰圖表"),
+            "survival-play": Copy(title: "用真實圖表\n模擬交易", subtitle: "看懂訊號買賣，挑戰最高資產"),
             "direction": Copy(title: "會漲？\n還是會跌？", subtitle: "看圖表，預測接下來的走勢"),
-            "pattern": Copy(title: "30種型態\n四選一練習", subtitle: "看形狀猜出型態名稱的訓練"),
+            "pattern": Copy(title: "58種型態\n四選一練習", subtitle: "看形狀猜出型態名稱的訓練"),
             "answer": Copy(title: "附解說\n一看就懂", subtitle: "作答後立即確認型態的意義"),
-            "study": Copy(title: "全部30種型態\n圖鑑複習", subtitle: "附圖表，隨時都能回顧")
+            "study": Copy(title: "全部58種型態\n圖鑑複習", subtitle: "附圖表，隨時都能回顧")
         ],
         titleFontName: "PingFangTC-Semibold",
         bodyFontName: "PingFangTC-Medium",
@@ -105,11 +111,12 @@ let locales = [
         identifier: "vi",
         brand: "Sakata Dojo  |  Câu đố nến Nhật",
         copies: [
-            "title": Copy(title: "Học mô hình nến\nqua câu đố", subtitle: "30 mô hình nến Nhật, từ cơ bản đến biểu đồ thực chiến"),
+            "title": Copy(title: "Học mô hình nến\nqua câu đố", subtitle: "58 mô hình nến Nhật, từ cơ bản đến biểu đồ thực chiến"),
+            "survival-play": Copy(title: "Giao dịch mô phỏng\nvới biểu đồ thật", subtitle: "Mua bán theo tín hiệu, chinh phục tài sản cao nhất"),
             "direction": Copy(title: "Tăng hay\ngiảm?", subtitle: "Xem biểu đồ và dự đoán diễn biến giá tiếp theo"),
-            "pattern": Copy(title: "Đoán tên mô hình\nvới 4 lựa chọn", subtitle: "Luyện mắt nhận diện cả 30 mô hình nến"),
+            "pattern": Copy(title: "Đoán tên mô hình\nvới 4 lựa chọn", subtitle: "Luyện mắt nhận diện cả 58 mô hình nến"),
             "answer": Copy(title: "Hiểu ngay\nnhờ giải thích", subtitle: "Xem ý nghĩa mô hình ngay sau khi trả lời"),
-            "study": Copy(title: "Cả 30 mô hình\ntrong thư viện", subtitle: "Ôn lại mọi mô hình kèm biểu đồ, bất cứ lúc nào")
+            "study": Copy(title: "Cả 58 mô hình\ntrong thư viện", subtitle: "Ôn lại mọi mô hình kèm biểu đồ, bất cứ lúc nào")
         ],
         titleFontName: nil,
         bodyFontName: nil,
@@ -415,7 +422,7 @@ func render(spec: ScreenshotSpec, canvas: CanvasSpec, locale: LocaleSpec) throws
         .appendingPathComponent(canvas.outputDirectory, isDirectory: true)
     try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
     let index = screenshots.firstIndex(where: { $0.key == spec.key })! + 1
-    let outputURL = outputDirectory.appendingPathComponent(String(format: "%02d_%@.png", index, spec.key))
+    let outputURL = outputDirectory.appendingPathComponent(String(format: "%02d_%@.png", index, spec.key.replacingOccurrences(of: "-play", with: "")))
 
     guard let cgImage = cgContext.makeImage(),
           let destination = CGImageDestinationCreateWithURL(

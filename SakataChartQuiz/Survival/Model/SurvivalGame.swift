@@ -177,6 +177,9 @@ final class SurvivalGame {
             }.value
             self.market = market
             restoreRun(in: market)
+#if DEBUG
+            configureScreenshotRunIfNeeded(in: market)
+#endif
             earnPastAchievements()
             loadState = .loaded
         } catch {
@@ -532,6 +535,33 @@ final class SurvivalGame {
     }
 
     /// データを作り直して銘柄や本数が変わっていたら、保存していたゲームは捨てる
+#if DEBUG
+    /// App Store 用の撮影（`--screenshot-state=survival` / `survival-play`）では、
+    /// 毎回同じ銘柄・同じ日（上昇サインが出た日・100株保有中）の画面にする
+    private func configureScreenshotRunIfNeeded(in market: SurvivalMarket) {
+        let states = ["--screenshot-state=survival", "--screenshot-state=survival-play"]
+        guard ProcessInfo.processInfo.arguments.contains(where: states.contains) else { return }
+        for stock in market.stocks.sorted(by: { $0.ticker < $1.ticker }) {
+            for signal in stock.signals where market.patterns[signal.pattern].isBullish {
+                let start = signal.index - 8
+                guard start >= SurvivalRules.historyCount - 1,
+                      start + SurvivalRules.stageDays < stock.count else { continue }
+                let buyPrice = stock.close(at: start + 3)
+                guard buyPrice * 100 <= SurvivalRules.initialCash * 0.6 else { continue }
+                var run = SurvivalRun(ticker: stock.ticker, candleCount: stock.count, stageStart: start, day: signal.index)
+                run.shares = 100
+                run.averageCost = buyPrice
+                run.cash = SurvivalRules.initialCash - buyPrice * 100
+                run.trades = [SurvivalTrade(index: start + 3, side: .buy, shares: 100, price: buyPrice)]
+                run.answersUnlocked = true
+                run.lastEvent = .bought(shares: 100, price: buyPrice)
+                self.run = run
+                return
+            }
+        }
+    }
+#endif
+
     private func restoreRun(in market: SurvivalMarket) {
         guard let data = UserDefaults.standard.data(forKey: Self.runKey),
               let saved = try? JSONDecoder().decode(SurvivalRun.self, from: data),

@@ -25,9 +25,6 @@ struct VideoFormat {
 let formats = [
     VideoFormat(name: "search_3840x2560", width: 3840, height: 2560,
                 safeTopLeft: CGRect(x: 836, y: 765, width: 2168, height: 1030)),
-    // パターンの切り替えを先に見せ、そのあとスマホを出す構成
-    VideoFormat(name: "search_carousel_3840x2560", width: 3840, height: 2560,
-                safeTopLeft: CGRect(x: 836, y: 765, width: 2168, height: 1030)),
     VideoFormat(name: "header_3840x1646", width: 3840, height: 1646,
                 safeTopLeft: CGRect(x: 1097, y: 493, width: 1646, height: 661)),
 ]
@@ -43,8 +40,12 @@ let imageFormats = [
 let imageContentScale: CGFloat = 0.85
 
 let fps: Int32 = 30
-let duration: Double = 15
-let frameCount = Int(duration * Double(fps))
+/// 動画の長さ（秒）。フォーマットごとに durationFor で決めて、書き出す前に入れる
+var duration: Double = 15
+var frameCount: Int { Int(duration * Double(fps)) }
+/// 検索結果は特徴が5つあるので長めにする（Apple の上限は30秒）
+func durationFor(_ format: VideoFormat) -> Double { format.name.hasPrefix("search") ? searchDuration : 15 }
+let searchDuration: Double = 20
 
 /// 前景はこの大きさの「設計用の座標」で組み、拡大縮小して画面に置く
 let unit = CGSize(width: 2168, height: 1030)
@@ -78,11 +79,12 @@ let copies: [String: Copy] = [
             ("毎日5問のデイリーチャレンジ", "みんな同じ問題で、連続日数を伸ばそう"),
             ("形を見てパターン名を4択で", "実戦チャートでも基本形でも"),
             ("解説ですぐ分かる", "答えのあとに、その後の値動きも"),
-            ("全42パターンを図鑑で復習", "方向別・分類別・名前順で"),
+            ("全58パターンを図鑑で復習", "方向別・分類別・名前順で"),
+            ("実チャートで仮想トレード", "サインを読んで売買、最高資産を競おう"),
         ],
         brand: "酒田道場",
         tagline: "ローソク足クイズ",
-        endFeatures: "42パターン ・ デイリーチャレンジ ・ ランキング",
+        endFeatures: "58パターン ・ デイリーチャレンジ ・ サバイバル",
         titleFont: "HiraginoSans-W8",
         bodyFont: "HiraginoSans-W6"
     ),
@@ -136,7 +138,7 @@ func easeOutBack(_ x: Double) -> Double {
     return 1 + c3 * pow(x - 1, 3) + c1 * pow(x - 1, 2)
 }
 
-// MARK: - 背景（画面全体。15秒でちょうど元の位置に戻るように動かす）
+// MARK: - 背景（画面全体。動画の長さでちょうど元の位置に戻るように動かす）
 
 struct Streak {
     let y: Double, length: Double, thickness: Double, laps: Double, phase: Double
@@ -291,7 +293,7 @@ final class FlowScene {
             }
         }
         rows = [
-            // どの列も15秒でちょうど1周させる（途中で同じ並びが繰り返されないように、本数で速さを決める）
+            // どの列も動画の長さでちょうど1周させる（途中で同じ並びが繰り返されないように、本数で速さを決める）
             // 奥（上下に小さく暗く、ゆっくり）
             Row(centerY: H * 0.2, spacing: H * 0.045, amplitude: H * 0.07, laps: 1, alpha: 0.4, glow: 0, lineWidth: H * 0.003, showsCloseLine: false, candles: makeCandles(seed: 7, count: 180)),
             Row(centerY: H * 0.8, spacing: H * 0.045, amplitude: H * 0.07, laps: 1, alpha: 0.4, glow: 0, lineWidth: H * 0.003, showsCloseLine: false, candles: makeCandles(seed: 11, count: 240)),
@@ -442,7 +444,8 @@ func drawIdealChart(_ ctx: CGContext, id: String, in rect: CGRect, reveal: Doubl
     }
 }
 
-func drawPhone(_ ctx: CGContext, screen: CGImage?, in rect: CGRect, alpha: Double) {
+/// next と mix を渡すと、画面の中だけを next へ切り替える（スマホの枠は動かさない）
+func drawPhone(_ ctx: CGContext, screen: CGImage?, next: CGImage? = nil, mix: Double = 0, in rect: CGRect, alpha: Double) {
     guard alpha > 0.001 else { return }
     ctx.saveGState()
     ctx.setAlpha(alpha)
@@ -461,6 +464,10 @@ func drawPhone(_ ctx: CGContext, screen: CGImage?, in rect: CGRect, alpha: Doubl
         ctx.clip()
         ctx.interpolationQuality = .high
         ctx.draw(screen, in: screenRect)
+        if let next, mix > 0.001 {
+            ctx.setAlpha(mix)
+            ctx.draw(next, in: screenRect)
+        }
         ctx.restoreGState()
     }
     ctx.addPath(bezel)
@@ -477,31 +484,15 @@ struct Assets {
     let icon: CGImage?
 }
 
-/// つかみ（「ローソク足を／クイズで学ぶ」が叩きつけるように出て、左へ抜ける）
-func drawHook(_ ctx: CGContext, t: Double, copy: Copy, lineStarts: (Double, Double), outStart: Double, flash: inout Double) {
-    let w = unit.width, h = unit.height
-    guard t < outStart + 0.5 else { return }
-    let lines = [(copy.hook1, lineStarts.0, h * 0.66), (copy.hook2, lineStarts.1, h * 0.34)]
-    let out = easeInCubic(progress(t, outStart, outStart + 0.4))
-    for (text, start, y) in lines {
-        let p = progress(t, start, start + 0.28)
-        guard p > 0 else { continue }
-        let scale = 1.7 - 0.7 * easeOutBack(p)
-        let font = makeFont(copy.titleFont, 250 * CGFloat(scale), .heavy)
-        let x = w / 2 - CGFloat(out) * w * 1.2
-        drawText(ctx, attributed(text, font, .white), at: CGPoint(x: x, y: y), glow: neonCyan,
-                 alpha: clamp(p * 3), blurTrail: out * 900)
-        if t >= start + 0.22 && t < start + 0.4 { flash = max(flash, 0.22 * (1 - progress(t, start + 0.22, start + 0.4))) }
-    }
-}
-
 /// パターンのカルーセル（手本チャートと名前を高速で切り替える）
 func drawCarousel(_ ctx: CGContext, t: Double, copy: Copy, start: Double, end: Double,
                   chartRect: CGRect, nameCenter: CGPoint, nameMaxWidth: CGFloat, baseNameSize: CGFloat,
-                  labelCenter: CGPoint, labelSize: CGFloat, alpha: Double, clip: CGRect? = nil, flash: inout Double) {
+                  labelCenter: CGPoint, labelSize: CGFloat, alpha: Double, clip: CGRect? = nil,
+                  count: Int = showcase.count, flash: inout Double) {
     guard t >= start && t < end else { return }
-    let per = (end - start) / Double(showcase.count)
-    let index = min(max(Int((t - start) / per), 0), showcase.count - 1)
+    let count = min(count, showcase.count)
+    let per = (end - start) / Double(count)
+    let index = min(max(Int((t - start) / per), 0), count - 1)
     let within = ((t - start) - Double(index) * per) / per
     let item = showcase[index]
     let enter = easeOutCubic(clamp(within / 0.35))
@@ -557,17 +548,144 @@ func drawFeatureCaption(_ ctx: CGContext, copy: Copy, index: Int, phone: CGRect,
     }
 }
 
-/// エンドカード（最後は消えて、冒頭のつかみにつながる）
-func drawEndCard(_ ctx: CGContext, t: Double, copy: Copy, assets: Assets, start: Double, flash: inout Double) {
-    guard t >= start - 0.1 else { return }
+/// 検索結果用の構成（20秒）。アプリの画面が映っていない時間が長いと審査で断られるので、
+/// スマホは最初から最後まで同じ位置に出したままにして、画面の中身と右側の文字だけを切り替える。
+/// 最初と最後はどちらもホーム画面なので、ループのつなぎ目でも画面が変わらない。
+struct SearchScene {
+    let start: Double
+    /// assets.screens の番号（survivalTitle → survival のように、場面の途中で切り替えるときは2つ）
+    let screens: [Int]
+    /// 特徴の番号。nil はつかみかエンドカード
+    let feature: Int?
+}
+
+enum Screen { static let title = 0, pattern = 1, answer = 2, study = 3, survivalTitle = 4, survival = 5 }
+
+let searchScenes = [
+    SearchScene(start: 0.0, screens: [Screen.title], feature: nil),           // つかみ
+    SearchScene(start: 2.2, screens: [Screen.title], feature: 0),             // デイリーチャレンジ
+    SearchScene(start: 4.4, screens: [Screen.pattern], feature: 1),           // 4択
+    SearchScene(start: 6.6, screens: [Screen.answer], feature: 2),            // 解説
+    SearchScene(start: 8.8, screens: [Screen.study], feature: 3),             // 図鑑（パターンを高速表示）
+    SearchScene(start: 12.0, screens: [Screen.survivalTitle, Screen.survival], feature: 4), // サバイバル
+    SearchScene(start: 17.0, screens: [Screen.title], feature: nil),          // エンドカード
+]
+/// サバイバルの場面で、タイトル画面からプレイ画面へ切り替える時刻
+let survivalPlayAt = 13.4
+/// 画面を切り替えるときのクロスフェードの長さ
+let screenFade = 0.25
+
+/// いまスマホに映す画面（切り替えの途中なら次の画面と混ぜる割合も）
+func phoneScreen(at t: Double) -> (current: Int, next: Int?, mix: Double) {
+    // 画面の並び（時刻, 画面）を作る
+    var timeline: [(Double, Int)] = []
+    for scene in searchScenes {
+        timeline.append((scene.start, scene.screens[0]))
+        if scene.screens.count > 1 { timeline.append((survivalPlayAt, scene.screens[1])) }
+    }
+    let i = timeline.lastIndex(where: { t >= $0.0 }) ?? 0
+    let current = timeline[i].1
+    if i + 1 < timeline.count {
+        let (nextStart, nextScreen) = timeline[i + 1]
+        if nextScreen != current && t > nextStart - screenFade {
+            return (current, nextScreen, easeOutCubic(progress(t, nextStart - screenFade, nextStart)))
+        }
+    }
+    return (current, nil, 0)
+}
+
+/// 検索結果用: スマホの右側に文字を出す（左寄せ）
+func drawRightText(_ ctx: CGContext, _ text: NSAttributedString, x: CGFloat, y: CGFloat, glow: NSColor,
+                   alpha: Double, trail: Double = 0) {
+    drawText(ctx, text, at: CGPoint(x: x, y: y), glow: glow, alpha: alpha, blurTrail: trail, anchor: CGPoint(x: 0, y: 0.5))
+}
+
+func drawSearchForeground(_ ctx: CGContext, t: Double, copy: Copy, assets: Assets, flash: inout Double) {
     let w = unit.width, h = unit.height
     let titleFont = { (size: CGFloat) in makeFont(copy.titleFont, size, .heavy) }
     let bodyFont = { (size: CGFloat) in makeFont(copy.bodyFont, size, .bold) }
+
+    // スマホは動かさない（ずっとアプリの画面を見せる）。ゆっくり上下に揺らして止まって見えないようにする
+    let bob = CGFloat(sin(2 * .pi * t / duration * 2)) * 10
+    let phone = phoneRect(slideIn: 1, slideOut: 0).offsetBy(dx: 0, dy: bob)
+    let screen = phoneScreen(at: t)
+    drawPhone(ctx, screen: assets.screens[screen.current], next: screen.next.flatMap { assets.screens[$0] },
+              mix: screen.mix, in: phone, alpha: 1)
+
+    let index = searchScenes.lastIndex(where: { t >= $0.start }) ?? 0
+    let scene = searchScenes[index]
+    let end = index + 1 < searchScenes.count ? searchScenes[index + 1].start : duration
+    let enter = easeOutCubic(clamp((t - scene.start) / 0.35))
+    let exit = easeInCubic(clamp((t - (end - 0.25)) / 0.25))
+    let textX = phone.maxX + 120
+    let textMax = w - textX - 20
+    if index > 0 && t - scene.start < 0.1 { flash = max(flash, 0.08) }
+
+    switch (index, scene.feature) {
+    case (0, _):
+        // つかみ: 2行の見出しが叩きつけるように出る
+        for (text, start, y) in [(copy.hook1, 0.1, h * 0.64), (copy.hook2, 0.4, h * 0.36)] {
+            let p = progress(t, start, start + 0.28)
+            guard p > 0 else { continue }
+            let scale = 1.5 - 0.5 * easeOutBack(p)
+            let size = fitSize(copy.hook1 + "　", titleFont, maxWidth: textMax, base: 230) * CGFloat(scale)
+            let dx = -CGFloat(exit) * 600
+            drawRightText(ctx, attributed(text, titleFont(size), .white), x: textX + dx, y: y, glow: neonCyan,
+                          alpha: clamp(p * 3) * (1 - exit), trail: Double(-dx))
+            if t >= start + 0.22 && t < start + 0.4 { flash = max(flash, 0.2 * (1 - progress(t, start + 0.22, start + 0.4))) }
+        }
+    case (_, .some(let feature)) where feature == 3:
+        // 図鑑: 見出しを上に置き、その下でパターンを高速に切り替える
+        drawFeatureCaption(ctx, copy: copy, index: feature, phone: phone, enter: enter, exit: exit,
+                           titleY: h * 0.83, compact: true)
+        let panelWidth = w - textX - 40
+        let carouselStart = scene.start + 0.4, carouselEnd = end - 0.25
+        drawCarousel(ctx, t: t, copy: copy, start: carouselStart, end: carouselEnd,
+                     chartRect: CGRect(x: textX, y: h * 0.06, width: panelWidth * 0.48, height: h * 0.6),
+                     nameCenter: CGPoint(x: textX + panelWidth * 0.75, y: h * 0.42),
+                     nameMaxWidth: panelWidth * 0.5, baseNameSize: 130,
+                     labelCenter: CGPoint(x: textX + panelWidth * 0.75, y: h * 0.25), labelSize: 56,
+                     alpha: clamp(progress(t, carouselStart, carouselStart + 0.2)) * (1 - exit),
+                     clip: CGRect(x: textX - 60, y: 0, width: w - textX + 60, height: h * 0.7), count: 8, flash: &flash)
+    case (_, .some(let feature)) where feature == 4:
+        // サバイバル: 見出しのあと、プレイ画面に切り替わったら「サインが出たら売買」を順に出す
+        drawFeatureCaption(ctx, copy: copy, index: feature, phone: phone, enter: enter, exit: exit, titleY: h * 0.62)
+        let steps: [(String, NSColor)] = [
+            ("💡 サインが出現", neonOrange), ("▲ 買う", neonRed), ("▼ 売る", neonBlue),
+        ]
+        // 3つ並べて横幅に収まる大きさにする（右端に余白を残す）
+        let gap: CGFloat = 60
+        var stepSize: CGFloat = 84
+        while stepSize > 40 && steps.map({ attributed($0.0, bodyFont(stepSize), .white).size().width }).reduce(0, +)
+                + gap * CGFloat(steps.count - 1) > textMax - 80 { stepSize -= 2 }
+        var x = textX
+        for (k, step) in steps.enumerated() {
+            let start = survivalPlayAt + 0.2 + Double(k) * 0.35
+            let p = easeOutBack(progress(t, start, start + 0.35))
+            let text = attributed(step.0, bodyFont(stepSize), step.1)
+            drawRightText(ctx, text, x: x, y: h * 0.2 + CGFloat(1 - p) * -60, glow: step.1,
+                          alpha: clamp(progress(t, start, start + 0.2)) * (1 - exit))
+            x += text.size().width + gap
+        }
+    case (_, .some(let feature)):
+        drawFeatureCaption(ctx, copy: copy, index: feature, phone: phone, enter: enter, exit: exit, titleY: h * 0.5)
+    default:
+        drawSearchEndCard(ctx, t: t, copy: copy, assets: assets, textX: textX, textMax: textMax,
+                          start: scene.start, flash: &flash)
+    }
+}
+
+/// 検索結果用のエンドカード（スマホの右にアイコンとアプリ名。最後は消えて、冒頭のつかみにつながる）
+func drawSearchEndCard(_ ctx: CGContext, t: Double, copy: Copy, assets: Assets, textX: CGFloat, textMax: CGFloat,
+                       start: Double, flash: inout Double) {
+    let h = unit.height
+    let titleFont = { (size: CGFloat) in makeFont(copy.titleFont, size, .heavy) }
+    let bodyFont = { (size: CGFloat) in makeFont(copy.bodyFont, size, .bold) }
     let appear = easeOutBack(progress(t, start, start + 0.45))
-    let vanish = easeInCubic(progress(t, 14.55, 14.95))
+    let vanish = easeInCubic(progress(t, duration - 0.45, duration - 0.05))
     let alpha = clamp(progress(t, start, start + 0.25)) * (1 - vanish)
-    let iconSize = h * 0.5 * CGFloat(0.6 + 0.4 * appear)
-    let iconRect = CGRect(x: w * 0.2 - iconSize / 2, y: h * 0.5 - iconSize / 2, width: iconSize, height: iconSize)
+    let iconSize = h * 0.3 * CGFloat(0.6 + 0.4 * appear)
+    let iconRect = CGRect(x: textX, y: h * 0.74 - iconSize / 2, width: iconSize, height: iconSize)
     if let icon = assets.icon {
         ctx.saveGState()
         ctx.setAlpha(alpha)
@@ -579,99 +697,15 @@ func drawEndCard(_ ctx: CGContext, t: Double, copy: Copy, assets: Assets, start:
         ctx.draw(icon, in: iconRect)
         ctx.restoreGState()
     }
-    let textX = w * 0.38
-    drawText(ctx, attributed(copy.brand, titleFont(220), .white), at: CGPoint(x: textX, y: h * 0.62),
-             glow: neonCyan, alpha: alpha, blurTrail: (1 - appear) * 300, anchor: CGPoint(x: 0, y: 0.5))
-    drawText(ctx, attributed(copy.tagline, bodyFont(90), neonCyan, kern: 6), at: CGPoint(x: textX, y: h * 0.4),
-             glow: neonCyan, alpha: alpha * clamp(progress(t, start + 0.25, start + 0.5)), anchor: CGPoint(x: 0, y: 0.5))
-    drawText(ctx, attributed(copy.endFeatures, bodyFont(fitSize(copy.endFeatures, bodyFont, maxWidth: w - textX - 40, base: 56)), neonOrange),
-             at: CGPoint(x: textX, y: h * 0.24), glow: neonOrange,
-             alpha: alpha * clamp(progress(t, start + 0.4, start + 0.7)), anchor: CGPoint(x: 0, y: 0.5))
+    let brandX = textX + h * 0.3 + 60
+    drawRightText(ctx, attributed(copy.brand, titleFont(fitSize(copy.brand, titleFont, maxWidth: textMax - h * 0.3 - 60, base: 200)), .white),
+                  x: brandX, y: h * 0.74, glow: neonCyan, alpha: alpha, trail: (1 - appear) * 300)
+    drawRightText(ctx, attributed(copy.tagline, bodyFont(100), neonCyan, kern: 6), x: textX, y: h * 0.45,
+                  glow: neonCyan, alpha: alpha * clamp(progress(t, start + 0.25, start + 0.5)))
+    drawRightText(ctx, attributed(copy.endFeatures, bodyFont(fitSize(copy.endFeatures, bodyFont, maxWidth: textMax, base: 64)), neonOrange),
+                  x: textX, y: h * 0.25, glow: neonOrange,
+                  alpha: alpha * clamp(progress(t, start + 0.4, start + 0.7)))
     if t >= start && t < start + 0.2 { flash = max(flash, 0.18 * (1 - progress(t, start, start + 0.2))) }
-}
-
-/// 検索結果用: アプリの画面をできるだけ長く見せる構成（Apple は検索結果では実際の体験を見せるよう勧めている）
-/// 0〜2秒 つかみ → 2〜13秒 スマホを出したまま特徴を切り替え（図鑑の場面ではパターンを高速表示）→ 13〜15秒 エンドカード
-func drawSearchForeground(_ ctx: CGContext, t: Double, copy: Copy, assets: Assets, flash: inout Double) {
-    let w = unit.width, h = unit.height
-
-    drawHook(ctx, t: t, copy: copy, lineStarts: (0.1, 0.4), outStart: 1.6, flash: &flash)
-
-    let phoneStart = 2.0, phoneEnd = 13.0
-    if t >= phoneStart - 0.1 && t < phoneEnd + 0.2 {
-        let phoneIn = easeOutCubic(progress(t, phoneStart, phoneStart + 0.4))
-        let phoneOut = easeInCubic(progress(t, phoneEnd - 0.3, phoneEnd))
-        let phone = phoneRect(slideIn: phoneIn, slideOut: phoneOut)
-        // 特徴ごとの区切り（最後の「図鑑」は、パターンを見せるため長めにとる）
-        let marks = [phoneStart, 4.4, 6.8, 9.2, phoneEnd]
-        let index = min(max((marks.lastIndex(where: { t >= $0 }) ?? 0), 0), copy.features.count - 1)
-        let within = (t - marks[index]) / (marks[index + 1] - marks[index])
-        drawPhone(ctx, screen: assets.screens[index], in: phone, alpha: clamp(phoneIn * 2) * (1 - phoneOut))
-
-        let enter = easeOutCubic(clamp((t - marks[index]) / 0.3))
-        let isLast = index == copy.features.count - 1
-        let exit = isLast ? phoneOut : easeInCubic(clamp((t - (marks[index + 1] - 0.25)) / 0.25))
-        if isLast {
-            // 図鑑: 見出しを上に置き、その下でパターンを高速に切り替える
-            drawFeatureCaption(ctx, copy: copy, index: index, phone: phone, enter: enter, exit: exit,
-                               titleY: h * 0.83, compact: true)
-            let panelX = phone.maxX + 120
-            let panelWidth = w - panelX - 40
-            drawCarousel(ctx, t: t, copy: copy, start: 9.6, end: phoneEnd - 0.3,
-                         chartRect: CGRect(x: panelX, y: h * 0.06, width: panelWidth * 0.48, height: h * 0.6),
-                         nameCenter: CGPoint(x: panelX + panelWidth * 0.75, y: h * 0.42),
-                         nameMaxWidth: panelWidth * 0.5, baseNameSize: 130,
-                         labelCenter: CGPoint(x: panelX + panelWidth * 0.75, y: h * 0.25), labelSize: 56,
-                         alpha: clamp(progress(t, 9.6, 9.8)) * (1 - phoneOut),
-                         clip: CGRect(x: panelX - 60, y: 0, width: w - panelX + 60, height: h * 0.7), flash: &flash)
-        } else {
-            drawFeatureCaption(ctx, copy: copy, index: index, phone: phone, enter: enter, exit: exit, titleY: h * 0.5)
-        }
-        if t - marks[index] < 0.1 && index > 0 { flash = max(flash, 0.08) }
-    }
-
-    drawEndCard(ctx, t: t, copy: copy, assets: assets, start: 13.1, flash: &flash)
-}
-
-/// 検索結果用（パターン先出し）: 0〜2.3秒 つかみ → 2.3〜5.5秒 パターンを高速で切り替え
-/// → 5.5〜13秒 スマホで特徴を切り替え → 13〜15秒 エンドカード
-func drawSearchCarouselFirstForeground(_ ctx: CGContext, t: Double, copy: Copy, assets: Assets, flash: inout Double) {
-    let w = unit.width, h = unit.height
-    let titleFont = { (size: CGFloat) in makeFont(copy.titleFont, size, .heavy) }
-
-    drawHook(ctx, t: t, copy: copy, lineStarts: (0.1, 0.4), outStart: 1.9, flash: &flash)
-
-    let carouselStart = 2.3, carouselEnd = 5.5
-    if t >= carouselStart - 0.1 && t < carouselEnd + 0.1 {
-        let alpha = clamp(progress(t, carouselStart - 0.1, carouselStart)) * (1 - clamp(progress(t, carouselEnd - 0.1, carouselEnd)))
-        // 42 PATTERNS のカウンター
-        let count = Int(1 + 41 * easeOutCubic(progress(t, carouselStart, carouselEnd - 0.4)))
-        let counter = NSMutableAttributedString(attributedString: attributed("\(count) ", titleFont(150), neonOrange))
-        counter.append(attributed(copy.patternsLabel, titleFont(70), neonOrange, kern: 10))
-        drawText(ctx, counter, at: CGPoint(x: w / 2, y: h * 0.9), glow: neonOrange, alpha: alpha)
-        drawCarousel(ctx, t: t, copy: copy, start: carouselStart, end: carouselEnd,
-                     chartRect: CGRect(x: w * 0.06, y: h * 0.1, width: w * 0.42, height: h * 0.62),
-                     nameCenter: CGPoint(x: w * 0.74, y: h * 0.46), nameMaxWidth: w * 0.48, baseNameSize: 170,
-                     labelCenter: CGPoint(x: w * 0.74, y: h * 0.25), labelSize: 70,
-                     alpha: alpha, flash: &flash)
-    }
-
-    let phoneStart = carouselEnd, phoneEnd = 13.0
-    if t >= phoneStart - 0.1 && t < phoneEnd + 0.2 {
-        let phoneIn = easeOutCubic(progress(t, phoneStart, phoneStart + 0.4))
-        let phoneOut = easeInCubic(progress(t, phoneEnd - 0.3, phoneEnd))
-        let phone = phoneRect(slideIn: phoneIn, slideOut: phoneOut)
-        let per = (phoneEnd - phoneStart) / Double(copy.features.count)
-        let index = min(max(Int((t - phoneStart) / per), 0), copy.features.count - 1)
-        let start = phoneStart + Double(index) * per
-        drawPhone(ctx, screen: assets.screens[index], in: phone, alpha: clamp(phoneIn * 2) * (1 - phoneOut))
-        let enter = easeOutCubic(clamp((t - start) / 0.3))
-        let exit = index == copy.features.count - 1 ? phoneOut : easeInCubic(clamp((t - (start + per - 0.25)) / 0.25))
-        drawFeatureCaption(ctx, copy: copy, index: index, phone: phone, enter: enter, exit: exit, titleY: h * 0.5)
-        if t - start < 0.1 && index > 0 { flash = max(flash, 0.08) }
-    }
-
-    drawEndCard(ctx, t: t, copy: copy, assets: assets, start: 13.1, flash: &flash)
 }
 
 /// 横幅に収まる文字サイズを返す
@@ -817,11 +851,7 @@ func renderFrame(_ ctx: CGContext, format: VideoFormat, background: Background, 
     ctx.translateBy(x: content.midX - unit.width * scale / 2, y: content.midY - unit.height * scale / 2)
     ctx.scaleBy(x: scale, y: scale)
     var flash = 0.0
-    if format.name.contains("carousel") {
-        drawSearchCarouselFirstForeground(ctx, t: t, copy: copy, assets: assets, flash: &flash)
-    } else {
-        drawSearchForeground(ctx, t: t, copy: copy, assets: assets, flash: &flash)
-    }
+    drawSearchForeground(ctx, t: t, copy: copy, assets: assets, flash: &flash)
     ctx.restoreGState()
 
     if flash > 0 {
@@ -835,8 +865,8 @@ func renderFrame(_ ctx: CGContext, format: VideoFormat, background: Background, 
 
 func writeStills(format: VideoFormat, language: String, copy: Copy, assets: Assets, to directory: URL) throws {
     let background = Background(width: format.width, height: format.height)
-    let times = format.name.contains("carousel") ? [1.0, 3.5, 6.5, 8.5, 10.5, 12.3, 13.8]
-        : format.name.hasPrefix("search") ? [1.0, 3.2, 7.5, 10.5, 12.2, 13.8] : [0.0, 5.0, 14.96]
+    let times = format.name.hasPrefix("search") ? [1.0, 3.3, 5.5, 7.7, 10.4, 12.8, 13.35, 15.5, 18.5, 19.96]
+        : [0.0, 5.0, 14.96]
     for t in times {
         guard let ctx = CGContext(data: nil, width: format.width, height: format.height, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
@@ -861,7 +891,8 @@ func writeVideo(format: VideoFormat, language: String, copy: Copy, assets: Asset
     for codec in [AVVideoCodecType.h264, .hevc] {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         var compression: [String: Any] = [
-            AVVideoAverageBitRateKey: format.height > 2000 ? 60_000_000 : 45_000_000,
+            // GitHub の1ファイル100MBの上限に収まるよう、3840×2560（20秒）は 36Mbps にする
+            AVVideoAverageBitRateKey: format.height > 2000 ? 36_000_000 : 45_000_000,
             AVVideoMaxKeyFrameIntervalKey: Int(fps),
             AVVideoExpectedSourceFrameRateKey: Int(fps),
         ]
@@ -965,7 +996,7 @@ for language in languages {
     guard let copy = copies[language] else { print("文言がありません: \(language)"); continue }
     let shots = ProcessInfo.processInfo.environment["SHOTS_DIR"].map { _ in shotsDirectory } ?? "\(shotsDirectory)/\(language)"
     let assets = Assets(
-        screens: ["title", "pattern", "answer", "study"].map { loadImage("\(shots)/\($0).png") },
+        screens: ["title", "pattern", "answer", "study", "survival_title", "survival"].map { loadImage("\(shots)/\($0).png") },
         icon: loadImage(repoRoot.appendingPathComponent("SakataChartQuiz/Assets.xcassets/AppIcon.appiconset/oneline_neon_icon_1024.png").path)
     )
     if assets.screens.contains(where: { $0 == nil }) { print("アプリ画面の画像が足りません: \(shots)") }
@@ -981,6 +1012,7 @@ for language in languages {
     // FORMATS=search のように指定すると、その名前で始まるフォーマットだけ書き出す
     let onlyFormats = ProcessInfo.processInfo.environment["FORMATS"]?.split(separator: ",").map(String.init)
     for format in formats where onlyFormats == nil || onlyFormats!.contains(where: { format.name.hasPrefix($0) }) {
+        duration = durationFor(format)
         if stillsOnly {
             try writeStills(format: format, language: language, copy: copy, assets: assets, to: directory)
         } else {

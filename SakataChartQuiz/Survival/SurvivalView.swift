@@ -35,6 +35,11 @@ struct SurvivalView: View {
     @State var showsTitleRestartConfirmation = false
     @AppStorage(SurvivalGame.bestAssetsKey) var bestAssets: Double = 0
     @AppStorage(SurvivalGame.bestAssetsDaysKey) var bestAssetsDays = 0
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    /// iPad など画面に余裕があるか。あればチャートを縦に大きくする
+    var isRegularWidth: Bool { horizontalSizeClass == .regular }
+    /// プレイ画面の縦の長さ。iPad や iPhone Duo の内側の画面で、チャートの高さを決めるのに使う
+    @State var playViewportHeight: CGFloat = 0
 
     init(
         onShowLeaderboards: @escaping () -> Bool,
@@ -103,6 +108,11 @@ struct SurvivalView: View {
             // 銘柄が変わるときにすぐ出せるよう、タブを開いた時点で広告を読み込んでおく
             interstitialAds.loadAd()
             await game.loadIfNeeded()
+#if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--screenshot-state=survival-play"), game.run != nil {
+                showsGame = true
+            }
+#endif
         }
         .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
             Button("閉じる", role: .cancel) {}

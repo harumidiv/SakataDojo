@@ -332,6 +332,9 @@ extension ContentView {
         case "settings":
             selectedTab = .settings
             appScreen = .title
+        case "survival", "survival-play":
+            selectedTab = .survival
+            appScreen = .title
         case "results":
             // 間違いが多くて下に長くなる結果画面を確認するためのダミー結果
             quizChartSource = .ideals

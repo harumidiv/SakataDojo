@@ -9,6 +9,8 @@ struct SurvivalStageResultView: View {
     let onRestart: () -> Void
     /// 最後に効果音を鳴らした取引終了。タブを切り替えて戻ったときや「続きから」で同じ結果を開き直したときに鳴らし直さない
     @AppStorage("survivalResultSoundID") private var lastSoundID = ""
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
     var body: some View {
         let change = run.cash - run.stageStartAssets
@@ -44,7 +46,7 @@ struct SurvivalStageResultView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     CandlestickChartView(candles: stock.candles(in: chartRange), dividerIndex: nil)
-                        .frame(height: 200)
+                        .frame(height: isRegularWidth ? 420 : 200)
                     SurvivalMarkerStrip(window: chartRange, signals: stageSignals, market: market, trades: run.trades)
                         .frame(height: 16)
                 }
