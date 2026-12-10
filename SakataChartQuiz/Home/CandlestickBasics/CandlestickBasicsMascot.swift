@@ -289,7 +289,8 @@ struct TypingText: View {
         TimelineView(.animation(minimumInterval: characterInterval, paused: reduceMotion || !isTyping)) { timeline in
             let characters = Array(text)
             let elapsed = max(0, timeline.date.timeIntervalSince(startedAt))
-            let visibleCount = reduceMotion
+            // The paused timeline can still carry a tick from before the typing task finished.
+            let visibleCount = reduceMotion || !isTyping
                 ? characters.count
                 : min(characters.count, Int(elapsed / characterInterval))
 
