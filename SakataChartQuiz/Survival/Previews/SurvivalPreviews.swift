@@ -58,14 +58,16 @@ private enum SurvivalPreviewData {
     static let stageStart = SurvivalRules.historyCount
 
     /// stageStart から days 営業日進めたゲーム
-    static func run(days: Int = 10, cash: Double = SurvivalRules.initialCash) -> SurvivalRun {
+    static func run(days: Int = 10, cash: Double? = nil) -> SurvivalRun {
         var run = SurvivalRun(
             ticker: stock.ticker,
             candleCount: stock.count,
             stageStart: stageStart,
             day: stageStart + days
         )
-        run.cash = cash
+        if let cash {
+            run.cash = cash
+        }
         return run
     }
 
