@@ -157,7 +157,7 @@ final class GameCenterManager: ObservableObject {
             let (localEntry, _, playerCount) = try await leaderboard.loadEntries(
                 for: .global,
                 timeScope: .allTime,
-                range: 1...1
+                range: NSRange(location: 1, length: 1)
             )
             guard let localEntry, localEntry.rank > 0 else { return nil }
             return Rank(rank: localEntry.rank, playerCount: playerCount)
@@ -172,10 +172,11 @@ final class GameCenterManager: ObservableObject {
         guard let leaderboard = try await GKLeaderboard.loadLeaderboards(IDs: [leaderboardID]).first else {
             throw GKError(.unknown)
         }
+        // range は1始まりの NSRange（location が順位、length が人数）
         let (localEntry, topEntries, playerCount) = try await leaderboard.loadEntries(
             for: .global,
             timeScope: .allTime,
-            range: 1...Self.leaderboardTopCount
+            range: NSRange(location: 1, length: Self.leaderboardTopCount)
         )
         let localPlayerID = GKLocalPlayer.local.gamePlayerID
         func convert(_ entry: GKLeaderboard.Entry) -> LeaderboardEntry {
@@ -194,7 +195,7 @@ final class GameCenterManager: ObservableObject {
             let (_, aroundEntries, _) = try await leaderboard.loadEntries(
                 for: .global,
                 timeScope: .allTime,
-                range: lower...(localEntry.rank + 2)
+                range: NSRange(location: lower, length: localEntry.rank + 2 - lower + 1)
             )
             around = aroundEntries.map(convert)
         }
