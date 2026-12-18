@@ -16,6 +16,12 @@ final class GameCenterManager: ObservableObject {
         static let survivalBestAssets = "sakatadojo.leaderboard.survivalBestAssets"
     }
 
+    /// ランキングでの自分の順位
+    struct Rank: Equatable {
+        let rank: Int
+        let playerCount: Int
+    }
+
     @Published private(set) var isAuthenticated = false
 
     /// 未サインイン時に GameKit から渡されるサインイン画面。起動直後には出さず、ランキングを開こうとしたときに出す
@@ -122,6 +128,25 @@ final class GameCenterManager: ObservableObject {
         }
         // 一度サインインを閉じると、同じ起動中は GameKit がサインイン画面を出し直さない
         return false
+    }
+
+    /// 全体・全期間のランキングでの自分の順位を読み込む。未サインイン・未参加・通信できないときは nil
+    func loadRank(leaderboardID: String) async -> Rank? {
+        guard isAuthenticated else { return nil }
+        do {
+            guard let leaderboard = try await GKLeaderboard.loadLeaderboards(IDs: [leaderboardID]).first else { return nil }
+            // 自分の順位と参加人数だけが欲しいので、ほかの人の記録は1件だけ読む
+            let (localEntry, _, playerCount) = try await leaderboard.loadEntries(
+                for: .global,
+                timeScope: .allTime,
+                range: 1...1
+            )
+            guard let localEntry, localEntry.rank > 0 else { return nil }
+            return Rank(rank: localEntry.rank, playerCount: playerCount)
+        } catch {
+            print("Failed to load rank for \(leaderboardID): \(error.localizedDescription)")
+            return nil
+        }
     }
 
     private func submitPendingScores() {

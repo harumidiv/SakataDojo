@@ -8781,6 +8781,34 @@
     "優\n秀" : {
 
     },
+    "全体 %lld位（%lld人中）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%1$lld of %2$lld worldwide"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 %1$lld위 (%2$lld명 중)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hạng %1$lld / %2$lld người chơi"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全體第 %1$lld 名（共 %2$lld 人）"
+          }
+        }
+      }
+    },
     "共有画像を作成できませんでした" : {
 
     },

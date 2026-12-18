@@ -113,6 +113,17 @@ extension SurvivalView {
             .background(.bar)
         }
         .background(Color.secondary.opacity(0.04).ignoresSafeArea())
+        // タイトルに戻ってきたとき・最高資産が変わったとき・サインインできたときに順位を読み直す
+        // （記録の送信が Game Center に反映されるまで少しかかるので、タイトルに戻るたびに読む）
+        .task(id: RankReloadKey(showsGame: showsGame, bestAssets: bestAssets, isAuthenticated: isGameCenterAuthenticated)) {
+            guard !showsGame else { return }
+            // 通信の失敗などで読めなかったときは、前に読めた順位を残しておく
+            if let loaded = await loadRank() {
+                rank = loaded
+            } else if !isGameCenterAuthenticated {
+                rank = nil
+            }
+        }
     }
 
     /// タイトルに出す、進行中のゲームの状況
@@ -210,6 +221,16 @@ extension SurvivalView {
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
+                if let rank {
+                    Label {
+                        Text("全体 \(rank.rank)位（\(rank.playerCount)人中）")
+                    } icon: {
+                        Image(systemName: "trophy.fill")
+                    }
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(.orange)
+                    .padding(.top, 2)
+                }
             }
             Spacer()
             Button {
@@ -232,4 +253,11 @@ extension SurvivalView {
             Image(systemName: systemImage).foregroundStyle(.orange)
         }
     }
+}
+
+/// 順位を読み直すきっかけ
+private struct RankReloadKey: Equatable {
+    let showsGame: Bool
+    let bestAssets: Double
+    let isAuthenticated: Bool
 }

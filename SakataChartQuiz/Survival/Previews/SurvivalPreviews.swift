@@ -80,7 +80,8 @@ private enum SurvivalPreviewData {
         tradeMode: SurvivalTradeMode = .cash,
         marginUnlocked: Bool = false,
         bestAssets: Double = 0,
-        bestAssetsDays: Int = 0
+        bestAssetsDays: Int = 0,
+        rank: GameCenterManager.Rank? = nil
     ) -> some View {
         let store = UserDefaults(suiteName: "SurvivalPreview-\(UUID().uuidString)")!
         store.set(marginUnlocked, forKey: SurvivalGame.marginUnlockedKey)
@@ -91,7 +92,8 @@ private enum SurvivalPreviewData {
             showsTitle: showsTitle,
             tradeMode: tradeMode,
             store: store,
-            adRemoval: AdRemovalSubscription()
+            adRemoval: AdRemovalSubscription(),
+            rank: rank
         )
     }
 }
@@ -107,7 +109,13 @@ private enum SurvivalPreviewData {
     run.shares = 100
     run.averageCost = 3_150
     run.pastDays = 48
-    return SurvivalPreviewData.view(run: run, showsTitle: true, bestAssets: 1_240_000, bestAssetsDays: 37)
+    return SurvivalPreviewData.view(
+        run: run,
+        showsTitle: true,
+        bestAssets: 1_240_000,
+        bestAssetsDays: 37,
+        rank: GameCenterManager.Rank(rank: 128, playerCount: 3_456)
+    )
 }
 
 #Preview("タイトル：最高資産を更新中") {

@@ -9,18 +9,24 @@ enum SurvivalTradeMode {
 struct SurvivalView: View {
     /// ランキングを表示できたら true（Game Center 未サインインなら false）
     let onShowLeaderboards: () -> Bool
+    /// 最高資産ランキングでの自分の順位を読み込む（読めなければ nil）
+    let loadRank: () async -> GameCenterManager.Rank?
+    /// Game Center にサインインしているか。サインインできた時点で順位を読み直す
+    let isGameCenterAuthenticated: Bool
     /// サインの答え（パターン名）を見るときのリワード広告
     @ObservedObject var rewardedAds: RewardedAdManager
     /// 信用取引を解放するときのリワード広告
     @ObservedObject var marginUnlockAds: RewardedAdManager
     /// 銘柄が変わるときに出すインタースティシャル広告（サバイバル専用の広告ユニット）
     @ObservedObject var interstitialAds: InterstitialAdManager
-    /// これまでに銘柄が変わった回数。アプリを閉じても数え続け、3の倍数のときに広告を出す
+    /// これまでに銘柄が変わった回数。アプリを閉じても数え続け、stockChangesPerAd の倍数をまたいだときに広告を出す
     @AppStorage("survivalStockChangeCount") var stockChangeCount = 0
 
     @State var game = SurvivalGame()
     @State var showsGameCenterSignInHelp = false
     @State var lots = 1
+    /// タイトルに出す、最高資産ランキングでの自分の順位
+    @State var rank: GameCenterManager.Rank?
     /// 数量を左右スワイプで変えている最中の、スワイプを始めたときの数量
     @State var lotsAtDragStart: Int?
     @State var showsSkipConfirmation = false
@@ -45,11 +51,15 @@ struct SurvivalView: View {
 
     init(
         onShowLeaderboards: @escaping () -> Bool,
+        loadRank: @escaping () async -> GameCenterManager.Rank?,
+        isGameCenterAuthenticated: Bool,
         rewardedAds: RewardedAdManager,
         marginUnlockAds: RewardedAdManager,
         interstitialAds: InterstitialAdManager
     ) {
         self.onShowLeaderboards = onShowLeaderboards
+        self.loadRank = loadRank
+        self.isGameCenterAuthenticated = isGameCenterAuthenticated
         self.rewardedAds = rewardedAds
         self.marginUnlockAds = marginUnlockAds
         self.interstitialAds = interstitialAds
@@ -63,9 +73,12 @@ struct SurvivalView: View {
         showsTitle: Bool,
         tradeMode: SurvivalTradeMode = .cash,
         store: UserDefaults,
-        adRemoval: AdRemovalSubscription
+        adRemoval: AdRemovalSubscription,
+        rank: GameCenterManager.Rank? = nil
     ) {
         self.onShowLeaderboards = { true }
+        self.loadRank = { rank }
+        self.isGameCenterAuthenticated = rank != nil
         self.rewardedAds = RewardedAdManager(adRemoval: adRemoval, placement: .signalAnswer)
         self.marginUnlockAds = RewardedAdManager(adRemoval: adRemoval, placement: .marginUnlock)
         self.interstitialAds = InterstitialAdManager(adRemoval: adRemoval, placement: .survivalStockChange)
