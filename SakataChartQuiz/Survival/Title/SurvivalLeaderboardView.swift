@@ -42,8 +42,12 @@ struct SurvivalLeaderboardView: View {
     private var content: some View {
         switch state {
         case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // 読み込み後と同じ形のリストを、仮の行をぼかして先に出しておく（読み終わっても表示がずれない）
+            list(Self.placeholderSnapshot)
+                .redacted(reason: .placeholder)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .overlay { ProgressView() }
         case .failed:
             ContentUnavailableView {
                 Label("ランキングを読み込めませんでした", systemImage: "wifi.exclamationmark")
@@ -56,30 +60,47 @@ struct SurvivalLeaderboardView: View {
         case .loaded(let snapshot) where snapshot.top.isEmpty:
             ContentUnavailableView("まだ記録がありません", systemImage: "trophy")
         case .loaded(let snapshot):
-            List {
-                if let rank = snapshot.rank {
-                    Section {
-                        Label {
-                            Text("全体 \(rank.rank)位（\(rank.playerCount)人中）")
-                        } icon: {
-                            Image(systemName: "trophy.fill")
-                        }
-                        .font(.headline.monospacedDigit())
-                        .foregroundStyle(.orange)
-                    }
-                }
-                Section("上位") {
-                    ForEach(snapshot.top) { row($0) }
-                }
-                if !snapshot.aroundLocalPlayer.isEmpty {
-                    Section("あなたの周り") {
-                        ForEach(snapshot.aroundLocalPlayer) { row($0) }
-                    }
-                }
-            }
-            .refreshable { await reload(showsLoading: false) }
+            list(snapshot)
+                .refreshable { await reload(showsLoading: false) }
         }
     }
+
+    private func list(_ snapshot: Snapshot) -> some View {
+        List {
+            if let rank = snapshot.rank {
+                Section {
+                    Label {
+                        Text("全体 \(rank.rank)位（\(rank.playerCount)人中）")
+                    } icon: {
+                        Image(systemName: "trophy.fill")
+                    }
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(.orange)
+                }
+            }
+            Section("上位") {
+                ForEach(snapshot.top) { row($0) }
+            }
+            if !snapshot.aroundLocalPlayer.isEmpty {
+                Section("あなたの周り") {
+                    ForEach(snapshot.aroundLocalPlayer) { row($0) }
+                }
+            }
+        }
+    }
+
+    /// 読み込み中に出す仮のランキング（ぼかして表示するので中身は見えない）
+    private static let placeholderSnapshot: Snapshot = {
+        let top = (1...12).map { rank in
+            Entry(id: "placeholder\(rank)", rank: rank, name: "Player Name", score: 1_000_000, isLocalPlayer: false)
+        }
+        return Snapshot(
+            top: top,
+            aroundLocalPlayer: [],
+            localPlayer: Entry(id: "placeholderMe", rank: 100, name: "Player Name", score: 1_000_000, isLocalPlayer: false),
+            playerCount: 1_000
+        )
+    }()
 
     private func row(_ entry: Entry) -> some View {
         HStack(spacing: 12) {

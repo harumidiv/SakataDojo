@@ -29,6 +29,8 @@ struct SurvivalView: View {
     @State var lots = 1
     /// タイトルに出す、最高資産ランキングでの自分の順位
     @State var rank: GameCenterManager.Rank?
+    /// 順位を一度読み終えたか。読み終わるまでは順位の行の場所を空けておき、表示が後からずれないようにする
+    @State var hasLoadedRank = false
     @State var showsLeaderboard = false
     /// 数量を左右スワイプで変えている最中の、スワイプを始めたときの数量
     @State var lotsAtDragStart: Int?

@@ -123,6 +123,7 @@ extension SurvivalView {
             } else if !isGameCenterAuthenticated {
                 rank = nil
             }
+            if !Task.isCancelled { hasLoadedRank = true }
         }
     }
 
@@ -221,15 +222,15 @@ extension SurvivalView {
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
+                // サインイン済みで記録があれば順位が出るはずなので、読み終わる前から行の場所を取っておく。
+                // 読み込み中は仮の順位をぼかして出し、読めなかったときは場所だけ残す（カードの高さを変えない）
                 if let rank {
-                    Label {
-                        Text("全体 \(rank.rank)位（\(rank.playerCount)人中）")
-                    } icon: {
-                        Image(systemName: "trophy.fill")
-                    }
-                    .font(.caption.bold().monospacedDigit())
-                    .foregroundStyle(.orange)
-                    .padding(.top, 2)
+                    rankLabel(rank)
+                } else if isGameCenterAuthenticated && bestAssets > 0 {
+                    rankLabel(GameCenterManager.Rank(rank: 100, playerCount: 1_000))
+                        .redacted(reason: .placeholder)
+                        .opacity(hasLoadedRank ? 0 : 1)
+                        .accessibilityHidden(true)
                 }
             }
             Spacer()
@@ -247,6 +248,17 @@ extension SurvivalView {
             .buttonStyle(.bordered)
             .accessibilityLabel("最高資産ランキング")
         }
+    }
+
+    func rankLabel(_ rank: GameCenterManager.Rank) -> some View {
+        Label {
+            Text("全体 \(rank.rank)位（\(rank.playerCount)人中）")
+        } icon: {
+            Image(systemName: "trophy.fill")
+        }
+        .font(.caption.bold().monospacedDigit())
+        .foregroundStyle(.orange)
+        .padding(.top, 2)
     }
 
     func ruleRow(_ systemImage: String, _ text: LocalizedStringKey) -> some View {
