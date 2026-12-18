@@ -22,6 +22,32 @@ final class GameCenterManager: ObservableObject {
         let playerCount: Int
     }
 
+    /// ランキングの1行
+    struct LeaderboardEntry: Identifiable, Equatable {
+        let id: String
+        let rank: Int
+        let name: String
+        let score: Int
+        let isLocalPlayer: Bool
+    }
+
+    /// アプリ内に表示する全体ランキング
+    struct LeaderboardSnapshot: Equatable {
+        /// 上位
+        let top: [LeaderboardEntry]
+        /// 自分が上位に入っていないときの、自分の前後
+        let aroundLocalPlayer: [LeaderboardEntry]
+        let localPlayer: LeaderboardEntry?
+        let playerCount: Int
+
+        var rank: Rank? {
+            localPlayer.map { Rank(rank: $0.rank, playerCount: playerCount) }
+        }
+    }
+
+    /// アプリ内のランキングに出す上位の人数
+    static let leaderboardTopCount = 50
+
     @Published private(set) var isAuthenticated = false
 
     /// 未サインイン時に GameKit から渡されるサインイン画面。起動直後には出さず、ランキングを開こうとしたときに出す
@@ -32,8 +58,6 @@ final class GameCenterManager: ObservableObject {
     /// まだ Game Center へ送れていない実績の ID
     private var pendingAchievements: Set<String> = []
     private var isReportingAchievements = false
-    /// GKGameCenterViewController の「完了」で画面を閉じる
-    private let gameCenterDismisser = GameCenterDismisser()
 
     func authenticate() {
         guard !hasStartedAuthentication else { return }
@@ -107,16 +131,10 @@ final class GameCenterManager: ObservableObject {
     /// - Parameter leaderboardID: 指定するとランキング一覧を挟まず、そのランキングを直接開く（自分の順位の付近が見える）
     func showLeaderboards(leaderboardID: String? = nil) -> Bool {
         if isAuthenticated {
-            // GKAccessPoint.trigger(leaderboardID:playerScope:timeScope:) は playerScope を指定しても
-            // 友達のランキングで開いてしまうため、範囲を指定できる GKGameCenterViewController を自分で出す
-            if let leaderboardID, let presenter = Self.topViewController() {
-                let viewController = GKGameCenterViewController(
-                    leaderboardID: leaderboardID,
-                    playerScope: .global,
-                    timeScope: .allTime
-                )
-                viewController.gameCenterDelegate = gameCenterDismisser
-                presenter.present(viewController, animated: true)
+            // iOS 26 の Game Center の画面は playerScope の指定を無視して友達のランキングで開くことがある。
+            // 全体の順位を確実に見せたいところでは loadGlobalLeaderboard で読んでアプリ内に表示する
+            if let leaderboardID {
+                GKAccessPoint.shared.trigger(leaderboardID: leaderboardID, playerScope: .global, timeScope: .allTime) { }
             } else {
                 GKAccessPoint.shared.trigger(state: .leaderboards) { }
             }
@@ -147,6 +165,46 @@ final class GameCenterManager: ObservableObject {
             print("Failed to load rank for \(leaderboardID): \(error.localizedDescription)")
             return nil
         }
+    }
+
+    /// 全体・全期間のランキングを読み込む。自分が上位に入っていなければ、自分の前後2人も読む
+    func loadGlobalLeaderboard(leaderboardID: String) async throws -> LeaderboardSnapshot {
+        guard let leaderboard = try await GKLeaderboard.loadLeaderboards(IDs: [leaderboardID]).first else {
+            throw GKError(.unknown)
+        }
+        let (localEntry, topEntries, playerCount) = try await leaderboard.loadEntries(
+            for: .global,
+            timeScope: .allTime,
+            range: 1...Self.leaderboardTopCount
+        )
+        let localPlayerID = GKLocalPlayer.local.gamePlayerID
+        func convert(_ entry: GKLeaderboard.Entry) -> LeaderboardEntry {
+            LeaderboardEntry(
+                id: entry.player.gamePlayerID,
+                rank: entry.rank,
+                name: entry.player.displayName,
+                score: entry.score,
+                isLocalPlayer: entry.player.gamePlayerID == localPlayerID
+            )
+        }
+
+        var around: [LeaderboardEntry] = []
+        if let localEntry, localEntry.rank > Self.leaderboardTopCount {
+            let lower = max(Self.leaderboardTopCount + 1, localEntry.rank - 2)
+            let (_, aroundEntries, _) = try await leaderboard.loadEntries(
+                for: .global,
+                timeScope: .allTime,
+                range: lower...(localEntry.rank + 2)
+            )
+            around = aroundEntries.map(convert)
+        }
+
+        return LeaderboardSnapshot(
+            top: topEntries.map(convert),
+            aroundLocalPlayer: around,
+            localPlayer: localEntry.flatMap { $0.rank > 0 ? convert($0) : nil },
+            playerCount: playerCount
+        )
     }
 
     private func submitPendingScores() {
@@ -181,12 +239,5 @@ final class GameCenterManager: ObservableObject {
             top = presented
         }
         return top
-    }
-}
-
-/// GKGameCenterControllerDelegate は NSObject を求めるので、閉じる処理だけを受け持つ小さなクラスに分ける
-private final class GameCenterDismisser: NSObject, GKGameCenterControllerDelegate {
-    func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
-        gameCenterViewController.dismiss(animated: true)
     }
 }

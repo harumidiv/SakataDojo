@@ -234,7 +234,10 @@ extension SurvivalView {
             }
             Spacer()
             Button {
-                if !onShowLeaderboards() {
+                if isGameCenterAuthenticated {
+                    showsLeaderboard = true
+                } else if !onShowLeaderboards() {
+                    // 未サインインなら onShowLeaderboards がサインイン画面を出す。出せなければ案内する
                     showsGameCenterSignInHelp = true
                 }
             } label: {

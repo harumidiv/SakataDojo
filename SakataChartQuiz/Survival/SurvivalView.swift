@@ -11,6 +11,8 @@ struct SurvivalView: View {
     let onShowLeaderboards: () -> Bool
     /// 最高資産ランキングでの自分の順位を読み込む（読めなければ nil）
     let loadRank: () async -> GameCenterManager.Rank?
+    /// 全体のランキングを読み込む（Game Center の画面は友達のランキングで開いてしまうので、アプリ内で見せる）
+    let loadLeaderboard: () async throws -> GameCenterManager.LeaderboardSnapshot
     /// Game Center にサインインしているか。サインインできた時点で順位を読み直す
     let isGameCenterAuthenticated: Bool
     /// サインの答え（パターン名）を見るときのリワード広告
@@ -27,6 +29,7 @@ struct SurvivalView: View {
     @State var lots = 1
     /// タイトルに出す、最高資産ランキングでの自分の順位
     @State var rank: GameCenterManager.Rank?
+    @State var showsLeaderboard = false
     /// 数量を左右スワイプで変えている最中の、スワイプを始めたときの数量
     @State var lotsAtDragStart: Int?
     @State var showsSkipConfirmation = false
@@ -52,6 +55,7 @@ struct SurvivalView: View {
     init(
         onShowLeaderboards: @escaping () -> Bool,
         loadRank: @escaping () async -> GameCenterManager.Rank?,
+        loadLeaderboard: @escaping () async throws -> GameCenterManager.LeaderboardSnapshot,
         isGameCenterAuthenticated: Bool,
         rewardedAds: RewardedAdManager,
         marginUnlockAds: RewardedAdManager,
@@ -59,6 +63,7 @@ struct SurvivalView: View {
     ) {
         self.onShowLeaderboards = onShowLeaderboards
         self.loadRank = loadRank
+        self.loadLeaderboard = loadLeaderboard
         self.isGameCenterAuthenticated = isGameCenterAuthenticated
         self.rewardedAds = rewardedAds
         self.marginUnlockAds = marginUnlockAds
@@ -78,6 +83,7 @@ struct SurvivalView: View {
     ) {
         self.onShowLeaderboards = { true }
         self.loadRank = { rank }
+        self.loadLeaderboard = { SurvivalLeaderboardView.previewSnapshot }
         self.isGameCenterAuthenticated = rank != nil
         self.rewardedAds = RewardedAdManager(adRemoval: adRemoval, placement: .signalAnswer)
         self.marginUnlockAds = RewardedAdManager(adRemoval: adRemoval, placement: .marginUnlock)
@@ -128,6 +134,15 @@ struct SurvivalView: View {
                 showsGame = true
             }
 #endif
+        }
+        .sheet(isPresented: $showsLeaderboard) {
+            SurvivalLeaderboardView(
+                load: loadLeaderboard,
+                onLoaded: { snapshot in
+                    if let loaded = snapshot.rank { rank = loaded }
+                },
+                onOpenGameCenter: { _ = onShowLeaderboards() }
+            )
         }
         .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
             Button("閉じる", role: .cancel) {}
