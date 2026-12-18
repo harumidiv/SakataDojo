@@ -340,7 +340,18 @@ struct ContentView: View {
                 .tag(AppTab.study)
 
             SurvivalView(
-                onShowLeaderboards: { gameCenter.showLeaderboards() },
+                onShowLeaderboards: {
+                    gameCenter.showLeaderboards(leaderboardID: GameCenterManager.Leaderboard.survivalBestAssets)
+                },
+                loadRank: {
+                    await gameCenter.loadRank(leaderboardID: GameCenterManager.Leaderboard.survivalBestAssets)
+                },
+                loadLeaderboard: {
+                    try await gameCenter.loadGlobalLeaderboard(
+                        leaderboardID: GameCenterManager.Leaderboard.survivalBestAssets
+                    )
+                },
+                isGameCenterAuthenticated: gameCenter.isAuthenticated,
                 rewardedAds: rewardedAdManager,
                 marginUnlockAds: marginUnlockAdManager,
                 interstitialAds: survivalInterstitialAdManager

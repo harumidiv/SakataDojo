@@ -9,18 +9,31 @@ enum SurvivalTradeMode {
 struct SurvivalView: View {
     /// ランキングを表示できたら true（Game Center 未サインインなら false）
     let onShowLeaderboards: () -> Bool
+    /// 最高資産ランキングでの自分の順位を読み込む（読めなければ nil）
+    let loadRank: () async -> GameCenterManager.Rank?
+    /// 全体のランキングを読み込む（Game Center の画面は友達のランキングで開いてしまうので、アプリ内で見せる）
+    let loadLeaderboard: () async throws -> GameCenterManager.LeaderboardSnapshot
+    /// Game Center にサインインしているか。サインインできた時点で順位を読み直す
+    let isGameCenterAuthenticated: Bool
     /// サインの答え（パターン名）を見るときのリワード広告
     @ObservedObject var rewardedAds: RewardedAdManager
     /// 信用取引を解放するときのリワード広告
     @ObservedObject var marginUnlockAds: RewardedAdManager
     /// 銘柄が変わるときに出すインタースティシャル広告（サバイバル専用の広告ユニット）
     @ObservedObject var interstitialAds: InterstitialAdManager
-    /// これまでに銘柄が変わった回数。アプリを閉じても数え続け、3の倍数のときに広告を出す
+    /// これまでに銘柄が変わった回数。アプリを閉じても数え続け、stockChangesPerAd の倍数をまたいだときに広告を出す
     @AppStorage("survivalStockChangeCount") var stockChangeCount = 0
 
     @State var game = SurvivalGame()
     @State var showsGameCenterSignInHelp = false
     @State var lots = 1
+    /// タイトルに出す、最高資産ランキングでの自分の順位
+    @State var rank: GameCenterManager.Rank?
+    /// 順位を一度読み終えたか。読み終わるまでは順位の行の場所を空けておき、表示が後からずれないようにする
+    @State var hasLoadedRank = false
+    @State var showsLeaderboard = false
+    /// 数量を左右スワイプで変えている最中の、スワイプを始めたときの数量
+    @State var lotsAtDragStart: Int?
     @State var showsSkipConfirmation = false
     /// 「銘柄を変える」を選んだが、100株買える別の銘柄が無かった
     @State var showsNoStockToSwitch = false
@@ -43,11 +56,17 @@ struct SurvivalView: View {
 
     init(
         onShowLeaderboards: @escaping () -> Bool,
+        loadRank: @escaping () async -> GameCenterManager.Rank?,
+        loadLeaderboard: @escaping () async throws -> GameCenterManager.LeaderboardSnapshot,
+        isGameCenterAuthenticated: Bool,
         rewardedAds: RewardedAdManager,
         marginUnlockAds: RewardedAdManager,
         interstitialAds: InterstitialAdManager
     ) {
         self.onShowLeaderboards = onShowLeaderboards
+        self.loadRank = loadRank
+        self.loadLeaderboard = loadLeaderboard
+        self.isGameCenterAuthenticated = isGameCenterAuthenticated
         self.rewardedAds = rewardedAds
         self.marginUnlockAds = marginUnlockAds
         self.interstitialAds = interstitialAds
@@ -61,9 +80,13 @@ struct SurvivalView: View {
         showsTitle: Bool,
         tradeMode: SurvivalTradeMode = .cash,
         store: UserDefaults,
-        adRemoval: AdRemovalSubscription
+        adRemoval: AdRemovalSubscription,
+        rank: GameCenterManager.Rank? = nil
     ) {
         self.onShowLeaderboards = { true }
+        self.loadRank = { rank }
+        self.loadLeaderboard = { SurvivalLeaderboardView.previewSnapshot }
+        self.isGameCenterAuthenticated = rank != nil
         self.rewardedAds = RewardedAdManager(adRemoval: adRemoval, placement: .signalAnswer)
         self.marginUnlockAds = RewardedAdManager(adRemoval: adRemoval, placement: .marginUnlock)
         self.interstitialAds = InterstitialAdManager(adRemoval: adRemoval, placement: .survivalStockChange)
@@ -113,6 +136,15 @@ struct SurvivalView: View {
                 showsGame = true
             }
 #endif
+        }
+        .sheet(isPresented: $showsLeaderboard) {
+            SurvivalLeaderboardView(
+                load: loadLeaderboard,
+                onLoaded: { snapshot in
+                    if let loaded = snapshot.rank { rank = loaded }
+                },
+                onOpenGameCenter: { _ = onShowLeaderboards() }
+            )
         }
         .alert("Game Centerにサインインしていません", isPresented: $showsGameCenterSignInHelp) {
             Button("閉じる", role: .cancel) {}
@@ -268,16 +300,19 @@ struct SurvivalView: View {
         value > 0 ? upColor : (value < 0 ? downColor : .secondary)
     }
 
+    /// 銘柄が変わった回数がこの数の倍数をまたぐたびにインタースティシャル広告を出す
+    static let stockChangesPerAd = 5
+
     /// 銘柄を変える（取引終了後の「次の銘柄へ」は1、途中の「銘柄を変える」は2として数える）。
-    /// 先に銘柄を変えて保存してから、数が3の倍数をまたいだらインタースティシャル広告を出す。
-    /// 2ずつ増えると3の倍数ちょうどを飛ばすことがあるので、「ちょうど3の倍数」ではなく「またいだか」で見る
+    /// 先に銘柄を変えて保存してから、数が stockChangesPerAd の倍数をまたいだらインタースティシャル広告を出す。
+    /// 2ずつ増えると倍数ちょうどを飛ばすことがあるので、「ちょうど倍数」ではなく「またいだか」で見る
     func changeStock(count: Int, adDelay: TimeInterval = 0, _ change: () -> Bool) {
         lots = 1
         // 銘柄が変わらなかった（買える銘柄が無くゲームオーバーになった・今の銘柄のまま）ときは数えない
         guard change() else { return }
         let before = stockChangeCount
         stockChangeCount += count
-        guard stockChangeCount / 3 > before / 3 else { return }
+        guard stockChangeCount / Self.stockChangesPerAd > before / Self.stockChangesPerAd else { return }
         if adDelay > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + adDelay) {
                 interstitialAds.present {}

@@ -100,6 +100,8 @@ def main():
     failed = False
     for loc in data.get("data", []):
         locale = loc["attributes"]["locale"]
+        if dry_run:
+            print(f"- {locale}: (current) {loc['attributes'].get('whatsNew')!r}")
         note = pick_note(locale, notes)
         if note is None:
             print(f"- {locale}: no note provided, skipped")
