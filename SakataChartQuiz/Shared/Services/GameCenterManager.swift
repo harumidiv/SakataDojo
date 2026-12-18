@@ -26,6 +26,8 @@ final class GameCenterManager: ObservableObject {
     /// まだ Game Center へ送れていない実績の ID
     private var pendingAchievements: Set<String> = []
     private var isReportingAchievements = false
+    /// GKGameCenterViewController の「完了」で画面を閉じる
+    private let gameCenterDismisser = GameCenterDismisser()
 
     func authenticate() {
         guard !hasStartedAuthentication else { return }
@@ -99,8 +101,16 @@ final class GameCenterManager: ObservableObject {
     /// - Parameter leaderboardID: 指定するとランキング一覧を挟まず、そのランキングを直接開く（自分の順位の付近が見える）
     func showLeaderboards(leaderboardID: String? = nil) -> Bool {
         if isAuthenticated {
-            if let leaderboardID {
-                GKAccessPoint.shared.trigger(leaderboardID: leaderboardID, playerScope: .global, timeScope: .allTime) { }
+            // GKAccessPoint.trigger(leaderboardID:playerScope:timeScope:) は playerScope を指定しても
+            // 友達のランキングで開いてしまうため、範囲を指定できる GKGameCenterViewController を自分で出す
+            if let leaderboardID, let presenter = Self.topViewController() {
+                let viewController = GKGameCenterViewController(
+                    leaderboardID: leaderboardID,
+                    playerScope: .global,
+                    timeScope: .allTime
+                )
+                viewController.gameCenterDelegate = gameCenterDismisser
+                presenter.present(viewController, animated: true)
             } else {
                 GKAccessPoint.shared.trigger(state: .leaderboards) { }
             }
@@ -146,5 +156,12 @@ final class GameCenterManager: ObservableObject {
             top = presented
         }
         return top
+    }
+}
+
+/// GKGameCenterControllerDelegate は NSObject を求めるので、閉じる処理だけを受け持つ小さなクラスに分ける
+private final class GameCenterDismisser: NSObject, GKGameCenterControllerDelegate {
+    func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
+        gameCenterViewController.dismiss(animated: true)
     }
 }
