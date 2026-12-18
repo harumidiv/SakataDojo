@@ -1,7 +1,7 @@
 {
-  "ja": "ホーム画面のレイアウトを変更しました。",
-  "en": "Updated the layout of the Home screen.",
-  "ko": "홈 화면의 레이아웃을 변경했습니다.",
-  "zh-Hant": "已更新主畫面的版面配置。",
-  "vi": "Đã thay đổi bố cục màn hình chính."
+  "ja": "サバイバルモードの操作性を改善しました。保有中のポジションがひと目で分かるようになり、数量はスワイプやワンタップで合わせられます。ランキングでは全体での自分の順位を確認できます。",
+  "en": "Improved the controls in Survival Mode. Your open positions are now easy to see at a glance, and you can set the quantity with a swipe or a single tap. The leaderboard now shows your overall rank.",
+  "ko": "서바이벌 모드의 조작성을 개선했습니다. 보유 중인 포지션을 한눈에 확인할 수 있고, 수량은 스와이프나 탭 한 번으로 맞출 수 있습니다. 순위표에서 전체 순위를 확인할 수 있습니다.",
+  "zh-Hant": "改善了生存模式的操作性。現在可以一眼看出目前持有的部位，並能以滑動或輕點一下來設定數量。排行榜中也能查看自己的全體排名。",
+  "vi": "Cải thiện thao tác trong chế độ Sinh tồn. Giờ đây bạn có thể nhìn thấy ngay các vị thế đang nắm giữ, và đặt số lượng chỉ bằng một lần vuốt hoặc chạm. Bảng xếp hạng hiển thị thứ hạng của bạn trên toàn bộ người chơi."
 }
