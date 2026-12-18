@@ -340,7 +340,9 @@ struct ContentView: View {
                 .tag(AppTab.study)
 
             SurvivalView(
-                onShowLeaderboards: { gameCenter.showLeaderboards() },
+                onShowLeaderboards: {
+                    gameCenter.showLeaderboards(leaderboardID: GameCenterManager.Leaderboard.survivalBestAssets)
+                },
                 rewardedAds: rewardedAdManager,
                 marginUnlockAds: marginUnlockAdManager,
                 interstitialAds: survivalInterstitialAdManager

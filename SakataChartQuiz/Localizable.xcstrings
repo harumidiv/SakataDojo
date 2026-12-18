@@ -6759,6 +6759,34 @@
     "タップでとじる" : {
 
     },
+    "タップで数量に" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to set qty"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭하여 수량 설정"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm để đặt SL"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點擊設為數量"
+          }
+        }
+      }
+    },
     "チャート" : {
       "localizations" : {
         "en" : {
@@ -7410,6 +7438,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按下按鈕後會前進一個交易日，訂單以次一交易日的開盤價成交。"
+          }
+        }
+      }
+    },
+    "ポジションなし" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No position"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "포지션 없음"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có vị thế"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無持倉"
           }
         }
       }
@@ -10863,6 +10919,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "數量：%lld股"
+          }
+        }
+      }
+    },
+    "数量を保有数に合わせます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets the quantity to the shares held"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수량을 보유 수량에 맞춥니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt số lượng bằng số cổ phiếu đang nắm giữ"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將數量設為持有股數"
           }
         }
       }

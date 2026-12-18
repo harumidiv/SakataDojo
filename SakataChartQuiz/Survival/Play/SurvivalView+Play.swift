@@ -259,6 +259,138 @@ extension SurvivalView {
         .minimumScaleFactor(0.6)
     }
 
+    /// 数量の表示。左右にスワイプすると数量を増減できる（右で増やす・左で減らす）。
+    /// 最大の数量が多いときは短いスワイプで端まで届くよう、1単位ぶんの距離を縮める
+    func lotsSwipeLabel(upperLots: Int) -> some View {
+        let pointsPerLot = max(4, min(16, 240 / CGFloat(upperLots)))
+        return HStack(spacing: 4) {
+            Image(systemName: "chevron.left")
+                .font(.caption2.bold())
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text("数量 \(lots * SurvivalRules.lotSize)株")
+                .font(.subheadline.monospacedDigit())
+            Image(systemName: "chevron.right")
+                .font(.caption2.bold())
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .background(
+            Capsule().fill(Color.secondary.opacity(lotsAtDragStart == nil ? 0.08 : 0.18))
+        )
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { value in
+                    let start = lotsAtDragStart ?? lots
+                    if lotsAtDragStart == nil { lotsAtDragStart = start }
+                    let delta = Int((value.translation.width / pointsPerLot).rounded(.towardZero))
+                    let newLots = min(upperLots, max(1, start + delta))
+                    if newLots != lots { lots = newLots }
+                }
+                .onEnded { _ in lotsAtDragStart = nil }
+        )
+        .sensoryFeedback(.selection, trigger: lots)
+        .animation(.easeOut(duration: 0.15), value: lotsAtDragStart == nil)
+    }
+
+    /// 注文パネルの一番上に出す、いま持っているポジションの一覧。
+    /// 持ち株のカードはスクロールしないと見えないことがあるので、注文ボタンのすぐ上で有無が分かるようにする
+    func positionStatusBar(run: SurvivalRun) -> some View {
+        let close = game.stock?.close(at: run.day) ?? 0
+        let position = run.marginShares
+        return HStack(spacing: 6) {
+            if run.shares == 0 && position == 0 {
+                Label("ポジションなし", systemImage: "circle.dashed")
+                    .font(.caption.bold())
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().strokeBorder(Color.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3])))
+            } else {
+                if run.shares > 0 {
+                    positionBadge(
+                        title: "現物",
+                        shares: run.shares,
+                        profit: (close - run.averageCost) * Double(run.shares),
+                        color: Self.upColor,
+                        isSelected: tradeMode == .cash && lots * SurvivalRules.lotSize == run.shares
+                    ) {
+                        tradeMode = .cash
+                        lots = run.shares / SurvivalRules.lotSize
+                    }
+                }
+                if position != 0 {
+                    positionBadge(
+                        title: position > 0 ? "買建" : "売建",
+                        shares: abs(position),
+                        profit: run.marginProfit(at: close),
+                        color: position > 0 ? Self.upColor : Self.downColor,
+                        isSelected: tradeMode == .margin && marginUnlocked
+                            && lots * SurvivalRules.lotSize == abs(position)
+                    ) {
+                        // 建玉があるなら信用は解放済みのはずだが、念のため鍵が掛かっていれば切り替えない
+                        guard marginUnlocked else { return }
+                        tradeMode = .margin
+                        lots = abs(position) / SurvivalRules.lotSize
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            if run.shares > 0 || position != 0 {
+                Text("タップで数量に")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .animation(.default, value: run.shares)
+        .animation(.default, value: position)
+    }
+
+    /// ポジションのバッジ。タップすると取引の種類と数量をその保有数に合わせ、ぴったり決済できるようにする
+    func positionBadge(
+        title: LocalizedStringKey,
+        shares: Int,
+        profit: Double,
+        color: Color,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            positionBadgeLabel(title: title, shares: shares, profit: profit, color: color, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("数量を保有数に合わせます"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    func positionBadgeLabel(title: LocalizedStringKey, shares: Int, profit: Double, color: Color, isSelected: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.caption2.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(color))
+            Text("\(shares)株")
+                .font(.caption.bold().monospacedDigit())
+            Text(Self.signedYen(profit))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(Self.changeColor(profit))
+        }
+        .padding(.leading, 3)
+        .padding(.trailing, 10)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(color.opacity(isSelected ? 0.22 : 0.12)))
+        .overlay(Capsule().strokeBorder(color.opacity(isSelected ? 1 : 0.5), lineWidth: isSelected ? 2 : 1))
+        .contentShape(Capsule())
+        .accessibilityElement(children: .combine)
+    }
+
     /// 「現物｜信用」の切り替え。信用はリワード広告で解放するまで鍵が掛かっている
     var tradeModePicker: some View {
         HStack(spacing: 2) {
@@ -314,15 +446,18 @@ extension SurvivalView {
             ? (position > 0 ? position / SurvivalRules.lotSize : 0) + openLots
             : run.shares / SurvivalRules.lotSize
         let upperLots = max(1, max(maxBuy, maxSell))
+        // 現金が足りない・建玉が上限に達しているなど、これ以上その向きに注文できないときはグレーにして押せなくする
+        let canBuy = maxBuy > 0
+        let canSell = maxSell > 0
         let buyTitle: LocalizedStringKey = isMargin ? (position < 0 ? "買い戻し" : "信用買い") : "買う"
         let sellTitle: LocalizedStringKey = isMargin ? (position > 0 ? "返済売り" : "空売り") : "売る"
 
         return VStack(spacing: 8) {
+            positionStatusBar(run: run)
             tradeModePicker
             HStack {
                 Stepper(value: $lots, in: 1...upperLots) {
-                    Text("数量 \(lots * SurvivalRules.lotSize)株")
-                        .font(.subheadline.monospacedDigit())
+                    lotsSwipeLabel(upperLots: upperLots)
                 }
                 // 1回押すと最大、もう一度押すと100株に戻す。
                 // 最大は買い・売りで大きい方。約定時に買える分・持ち株・余力までに収まる
@@ -350,8 +485,8 @@ extension SurvivalView {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Self.upColor)
-                .disabled(maxBuy <= 0)
+                .tint(canBuy ? Self.upColor : .gray)
+                .disabled(!canBuy)
 
                 Button {
                     game.perform(isMargin ? .marginSell(lots: lots) : .sell(lots: lots))
@@ -362,8 +497,8 @@ extension SurvivalView {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Self.downColor)
-                .disabled(maxSell == 0)
+                .tint(canSell ? Self.downColor : .gray)
+                .disabled(!canSell)
 
                 Button {
                     game.perform(.hold)

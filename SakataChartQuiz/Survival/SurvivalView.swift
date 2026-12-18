@@ -21,6 +21,8 @@ struct SurvivalView: View {
     @State var game = SurvivalGame()
     @State var showsGameCenterSignInHelp = false
     @State var lots = 1
+    /// 数量を左右スワイプで変えている最中の、スワイプを始めたときの数量
+    @State var lotsAtDragStart: Int?
     @State var showsSkipConfirmation = false
     /// 「銘柄を変える」を選んだが、100株買える別の銘柄が無かった
     @State var showsNoStockToSwitch = false
@@ -268,16 +270,19 @@ struct SurvivalView: View {
         value > 0 ? upColor : (value < 0 ? downColor : .secondary)
     }
 
+    /// 銘柄が変わった回数がこの数の倍数をまたぐたびにインタースティシャル広告を出す
+    static let stockChangesPerAd = 5
+
     /// 銘柄を変える（取引終了後の「次の銘柄へ」は1、途中の「銘柄を変える」は2として数える）。
-    /// 先に銘柄を変えて保存してから、数が3の倍数をまたいだらインタースティシャル広告を出す。
-    /// 2ずつ増えると3の倍数ちょうどを飛ばすことがあるので、「ちょうど3の倍数」ではなく「またいだか」で見る
+    /// 先に銘柄を変えて保存してから、数が stockChangesPerAd の倍数をまたいだらインタースティシャル広告を出す。
+    /// 2ずつ増えると倍数ちょうどを飛ばすことがあるので、「ちょうど倍数」ではなく「またいだか」で見る
     func changeStock(count: Int, adDelay: TimeInterval = 0, _ change: () -> Bool) {
         lots = 1
         // 銘柄が変わらなかった（買える銘柄が無くゲームオーバーになった・今の銘柄のまま）ときは数えない
         guard change() else { return }
         let before = stockChangeCount
         stockChangeCount += count
-        guard stockChangeCount / 3 > before / 3 else { return }
+        guard stockChangeCount / Self.stockChangesPerAd > before / Self.stockChangesPerAd else { return }
         if adDelay > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + adDelay) {
                 interstitialAds.present {}

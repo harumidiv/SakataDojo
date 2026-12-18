@@ -96,9 +96,14 @@ final class GameCenterManager: ObservableObject {
     }
 
     /// ランキングを表示する。サインインできず表示できなかったときは false を返す
-    func showLeaderboards() -> Bool {
+    /// - Parameter leaderboardID: 指定するとランキング一覧を挟まず、そのランキングを直接開く（自分の順位の付近が見える）
+    func showLeaderboards(leaderboardID: String? = nil) -> Bool {
         if isAuthenticated {
-            GKAccessPoint.shared.trigger(state: .leaderboards) { }
+            if let leaderboardID {
+                GKAccessPoint.shared.trigger(leaderboardID: leaderboardID, playerScope: .global, timeScope: .allTime) { }
+            } else {
+                GKAccessPoint.shared.trigger(state: .leaderboards) { }
+            }
             return true
         }
         if let signInViewController, let presenter = Self.topViewController() {
