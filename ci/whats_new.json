@@ -1,7 +1,7 @@
 {
-  "ja": "サバイバルモードの操作性を改善しました。保有中のポジションがひと目で分かるようになり、数量はスワイプやワンタップで合わせられます。ランキングでは全体での自分の順位を確認できます。",
-  "en": "Improved the controls in Survival Mode. Your open positions are now easy to see at a glance, and you can set the quantity with a swipe or a single tap. The leaderboard now shows your overall rank.",
-  "ko": "서바이벌 모드의 조작성을 개선했습니다. 보유 중인 포지션을 한눈에 확인할 수 있고, 수량은 스와이프나 탭 한 번으로 맞출 수 있습니다. 순위표에서 전체 순위를 확인할 수 있습니다.",
-  "zh-Hant": "改善了生存模式的操作性。現在可以一眼看出目前持有的部位，並能以滑動或輕點一下來設定數量。排行榜中也能查看自己的全體排名。",
-  "vi": "Cải thiện thao tác trong chế độ Sinh tồn. Giờ đây bạn có thể nhìn thấy ngay các vị thế đang nắm giữ, và đặt số lượng chỉ bằng một lần vuốt hoặc chạm. Bảng xếp hạng hiển thị thứ hạng của bạn trên toàn bộ người chơi."
+  "ja": "サバイバルモードで、ゲームを途中で抜けたときも、その時点の総資産がランキングに反映されるようになりました。",
+  "en": "In Survival Mode, your total assets are now reflected on the leaderboard even when you leave a game partway through.",
+  "ko": "서바이벌 모드에서 게임을 도중에 나가더라도 그 시점의 총자산이 순위표에 반영되도록 개선했습니다.",
+  "zh-Hant": "在生存模式中，即使中途離開遊戲，當下的總資產也會反映到排行榜上。",
+  "vi": "Trong chế độ Sinh tồn, tổng tài sản của bạn giờ đây được cập nhật lên bảng xếp hạng ngay cả khi bạn rời trò chơi giữa chừng."
 }
