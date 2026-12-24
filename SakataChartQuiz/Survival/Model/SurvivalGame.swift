@@ -210,6 +210,13 @@ final class SurvivalGame {
         startNewRun(afterGameOver: afterGameOver)
     }
 
+    /// 途中で抜けてタイトルに戻るとき、持ち株・信用建玉を今日の終値で評価した総資産を最高資産として記録する
+    /// （ゲームは続きから再開できる。決済済みのゲームはステージ終了時に記録済み）
+    func recordCurrentAssets() {
+        guard let run, !run.isStageFinished else { return }
+        recordBest(assets: totalAssets(of: run), days: run.totalDays)
+    }
+
     /// 次の銘柄へ進む。新しい銘柄が始まったら true を返す
     @discardableResult
     func nextStage() -> Bool {

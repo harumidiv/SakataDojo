@@ -126,6 +126,10 @@ struct SurvivalView: View {
             .navigationDestination(isPresented: $showsGame) {
                 gameScreen
             }
+            .onChange(of: showsGame) { _, isShowing in
+                // 銘柄の途中で戻ったときも今の総資産を最高資産に反映し、Game Center へ送る
+                if !isShowing { game.recordCurrentAssets() }
+            }
         }
         .task {
             // 銘柄が変わるときにすぐ出せるよう、タブを開いた時点で広告を読み込んでおく
